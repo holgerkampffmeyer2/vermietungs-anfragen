@@ -1,0 +1,68 @@
+{
+  "gmail": {
+    "user": "holger.kampffmeyer+dj@gmail.com",
+    "websiteSubject": "Neue Anfrage von soundundlicht-stuttgart.de",
+    "kleinanzeigenSenders": ["@kleinanzeigen.de"],
+    "timezone": "Europe/Berlin",
+    "defaultLookbackDays": 7,
+    "alwaysConfirmSelection": true
+  },
+  "drive": {
+    "rootFolderName": "DJ Gewerbe",
+    "rootFolderId": null,
+    "dateFolderFormat": "dd.MM.yyyy",
+    "offerFilePrefix": "Ang",
+    "templateNamePattern": "^Ang-",
+    "templateGoogleDocId": null
+  },
+  "calendar": {
+    "calendarId": "primary",
+    "timezone": "Europe/Berlin",
+    "allDay": true,
+    "blockTitleTemplate": "Block {mieter} {technik}",
+    "rentalTitleTemplate": "Vermietung {mieter} {technik}",
+    "pickupReturnTitleTemplate": "Abholung/Rückgabe {mieter} {technik}",
+    "pickupReturnRentalTitleTemplate": "Vermietung {mieter} {technik} (Abholung/Rückgabe)"
+  },
+  "booking": {
+    "reservationDays": 7,
+    "defaultPickupTime": "17:00",
+    "defaultReturnTime": "12:00",
+    "returnNextDay": true,
+    "paymentMethods": ["bar", "paypalVorOrt", "ueberweisungVorab"],
+    "contractFormation": "bei Abholung vor Ort",
+    "prepaymentIsAcceptance": false
+  },
+  "cancellation": {
+    "freeHoursBeforePickup": 48,
+    "lateFeeRate": 0.8,
+    "noShowRate": 1.0,
+    "chargeByInvoice": true,
+    "acceptLowerDamageProof": true,
+    "creditReletting": true
+  },
+  "offerNumber": {
+    "format": "A-{JJMMTT}-{NN}",
+    "invoiceFormat": "R-{JJMMTT}-{NN}",
+    "counterPath": "./state/counter.json",
+    "statePath": "./state/offers.json",
+    "pricesPath": "./state/prices.json"
+  },
+  "pricing": {
+    "askForPrices": true,
+    "catalogPriceIsSuggestion": true,
+    "depositEur": 150,
+    "vatRate": 0.19,
+    "depositVatRate": 0
+  },
+  "catalogPath": "/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json",
+  "templateMapPath": "./config/template-map.json",
+  "templates": {
+    "angebotMietvertrag": "./template/angebot-mietvertrag.html",
+    "rechnung": "./template/rechnung.html",
+    "uebergabeprotokoll": "./template/uebergabeprotokoll.html",
+    "placeholders": "./template/placeholders.json",
+    "assetsDir": "./template/assets",
+    "invoiceOnlyOnRequest": true
+  }
+}

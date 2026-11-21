@@ -1,0 +1,22 @@
+# Abhängigkeiten und Build-Artefakte
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Lokale Secrets und Zustandsdaten (niemals committen)
+.env
+.env.*
+!.env.example
+.secrets/
+state/
+
+# Logs und Editor-Artefakte
+*.log
+.DS_Store
+.vscode/
+.idea/
+
+# Test-Artefakte
+test-results/
+playwright-report/

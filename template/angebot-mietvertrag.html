@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Angebot &amp; Mietvertrag {{ANGEBOTSNUMMER}}</title>
+  <link rel="stylesheet" href="assets/document.css">
+</head>
+<body>
+  <main class="page">
+    <header class="brand-header">
+      <div class="brand">
+        <img src="assets/djhulk_logo.webp" alt="DJ Hulk Logo" width="80" height="80">
+        <div>
+          <div class="brand-name">Sound &amp; Licht Stuttgart</div>
+          <div class="brand-sub">DJ Dienstleistungen · Veranstaltungstechnik</div>
+        </div>
+      </div>
+      <div class="company">
+        <strong>Holger Kampffmeyer</strong><br>
+        Magellanstraße 4 · 70771 Leinfelden-Echterdingen<br>
+        Tel. 01711467491 · holger.kampffmeyer+dj@gmail.com<br>
+        USt-ID: DE362410581
+      </div>
+    </header>
+    <div class="accent-bar"></div>
+
+    <div class="doc-head">
+      <div>
+        <span class="doc-tag">Angebot · Reservierung</span>
+        <h1>{{BETREFF}}</h1>
+        <p class="lead">Sehr geehrte(r) {{KUNDE_NAME}}, anbei übersende ich Ihnen ein unverbindliches Angebot für {{TECHNIK}} – inklusive der Mietvertragsbedingungen.</p>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="meta-grid">
+        <div class="meta-item"><span class="meta-label">Angebotsnummer</span><span class="meta-value">{{ANGEBOTSNUMMER}}</span></div>
+        <div class="meta-item"><span class="meta-label">Datum</span><span class="meta-value">{{DATUM}}</span></div>
+        <div class="meta-item"><span class="meta-label">Kunde</span><span class="meta-value">{{KUNDE_NAME}}</span></div>
+        <div class="meta-item"><span class="meta-label">Anlass</span><span class="meta-value">{{ANLASS}}</span></div>
+        <div class="meta-item"><span class="meta-label">Anmietung / Abholung</span><span class="meta-value">{{ABHOL_DATUM}} · {{ABHOL_UHRZEIT}} Uhr</span></div>
+        <div class="meta-item"><span class="meta-label">Rückgabe</span><span class="meta-value">{{RUECKGABE_DATUM}} · {{RUECKGABE_UHRZEIT}} Uhr</span></div>
+        <div class="meta-item"><span class="meta-label">Technik</span><span class="meta-value">{{TECHNIK}}</span></div>
+        <div class="meta-item"><span class="meta-label">Abhol- und Rückgabeort</span><span class="meta-value">{{ABHOLORT}}</span></div>
+      </div>
+    </section>
+
+    <h2>Positionen</h2>
+    <table>
+      <thead>
+        <tr>
+          <th class="pos-nr">Pos.</th>
+          <th>Beschreibung</th>
+          <th class="qty">Menge</th>
+          <th class="unit">Einheit</th>
+          <th class="vat">MwSt.</th>
+          <th class="price">Einzelpreis</th>
+          <th class="price">Gesamtpreis</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Der Renderer ersetzt {{POSITIONEN}} durch <tr>-Zeilen folgender Struktur:
+        <tr>
+          <td class="pos-nr">1.</td>
+          <td><strong>Mietgebühr …</strong><span class="pos-detail">Anmietung: … · Rückgabe: …</span></td>
+          <td class="qty">1,00</td><td class="unit">pauschal</td><td class="vat">19 %</td>
+          <td class="num">83,19 €</td><td class="num">83,19 €</td>
+        </tr>
+        -->
+        {{POSITIONEN}}
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <div class="total-row"><span>Netto</span><span>{{NETTO}}</span></div>
+      <div class="total-row"><span>zzgl. 19 % MwSt.</span><span>{{MWST_BETRAG}}</span></div>
+      <div class="total-row"><span>Mietpreis brutto</span><span>{{MIETPREIS_BRUTTO}}</span></div>
+      <div class="total-row"><span>Kaution (0 % MwSt.)</span><span>{{KAUTION}}</span></div>
+      <div class="total-row grand"><span>Bei Übergabe zu zahlen</span><span>{{GESAMTBETRAG}}</span></div>
+    </div>
+
+    <div class="notice" style="margin-top: 4mm;">
+      Dieses Angebot ist unverbindlich und reserviert die Technik bis {{RESERVIERUNG_BIS}}. Der Mietvertrag kommt ausschließlich bei Abholung vor Ort durch Übergabe und Zahlung zustande – nicht per E-Mail. Eine vorab überwiesene Summe gilt lediglich als Vorauszahlung, nicht als Annahme.
+    </div>
+
+    <footer class="doc-footer">
+      <span>Angebot {{ANGEBOTSNUMMER}} · Stand {{DATUM}}</span>
+      <span>Holger Kampffmeyer · USt-ID DE362410581 · soundundlicht-stuttgart.de</span>
+    </footer>
+  </main>
+
+  <main class="page page--mono">
+    <header class="brand-header">
+      <div class="brand">
+        <img src="assets/djhulk_logo.webp" alt="DJ Hulk Logo" width="80" height="80">
+        <div>
+          <div class="brand-name">Sound &amp; Licht Stuttgart</div>
+          <div class="brand-sub">DJ Dienstleistungen · Veranstaltungstechnik</div>
+        </div>
+      </div>
+      <div class="company">
+        <strong>Holger Kampffmeyer</strong><br>
+        Magellanstraße 4 · 70771 Leinfelden-Echterdingen<br>
+        Tel. 01711467491 · holger.kampffmeyer+dj@gmail.com<br>
+        USt-ID: DE362410581
+      </div>
+    </header>
+    <div class="accent-bar"></div>
+
+    <div class="doc-head">
+      <div>
+        <span class="doc-tag">Vertragsbestandteil</span>
+        <h1>Mietvertrag</h1>
+        <p class="lead">Zum Angebot {{ANGEBOTSNUMMER}} vom {{DATUM}} · Reserviert bis {{RESERVIERUNG_BIS}}</p>
+      </div>
+    </div>
+
+    <ol class="clauses">
+      <li>
+        <h3>Vertragsparteien und Vertragsschluss</h3>
+        <p>Vermieter: Holger Kampffmeyer, DJ Dienstleistungen, Magellanstraße 4, 70771 Leinfelden-Echterdingen. Mieter: {{KUNDE_NAME}}, {{KUNDE_ADRESSE}}. Der Vertrag kommt ausschließlich bei Abholung vor Ort durch Übergabe der Technik und Zahlung von Miete und Kaution zustande. Eine vorab überwiesene Summe gilt nur als Vorauszahlung, nicht als Annahme.</p>
+      </li>
+      <li>
+        <h3>Mietgegenstand</h3>
+        <p>{{TECHNIK}} einschließlich des im Angebot aufgeführten Lieferumfangs. Die Vermietung erfolgt ohne Personal; eine Weitergabe oder Untervermietung ist unzulässig. Gleichwertiger Ersatz ist nur nach Absprache möglich.</p>
+      </li>
+      <li>
+        <h3>Mietzeit und Übergabe</h3>
+        <p>Anmietung/Abholung am {{ABHOL_DATUM}} um {{ABHOL_UHRZEIT}} Uhr, Rückgabe am {{RUECKGABE_DATUM}} um {{RUECKGABE_UHRZEIT}} Uhr, jeweils in {{ABHOLORT}}. Vollständigkeit und Funktion sind bei Übergabe zu prüfen; Defekte sind sofort zu melden.</p>
+      </li>
+      <li>
+        <h3>Miete, Kaution und Zahlung</h3>
+        <p>Mietpreis brutto {{MIETPREIS_BRUTTO}}, Kaution {{KAUTION}} separat. Zahlung bei Abholung in bar oder per PayPal vor Ort; auf Wunsch per Überweisung vorab als Vorauszahlung. Die Kaution wird nach ordnungsgemäßer Rückgabe innerhalb von 14 Tagen zurückgezahlt.</p>
+      </li>
+      <li>
+        <h3>Pflichten des Mieters</h3>
+        <p>Die Technik ist bestimmungsgemäß und trocken zu verwenden, während der Mietzeit ausreichend zu beaufsichtigen und mit dem Personalausweis bei Übergabe auszuweisen. Die Geräte sind vollständig und in einwandfreiem Zustand zurückzugeben.</p>
+      </li>
+      <li>
+        <h3>Haftung</h3>
+        <p>Der Mieter haftet für Schäden und Verlust, die er schuldhaft verursacht. Der Vermieter haftet nur für Vorsatz und grobe Fahrlässigkeit; bei leichter Fahrlässigkeit nur für die Verletzung wesentlicher Vertragspflichten und dann nur für den vorhersehbaren, typischen Schaden. Die Haftung für Personenschäden bleibt unberührt.</p>
+      </li>
+      <li>
+        <h3>Stornierung der Reservierung</h3>
+        <p>Bis 48 Stunden vor Abholung kostenfrei; danach 80 % des Mietpreises, bei Nichterscheinen 100 %. Die Stornogebühr wird per Rechnung eingezogen. Dem Mieter bleibt der Nachweis eines geringeren Schadens; eine anderweitige Vermietung wird angerechnet.</p>
+      </li>
+      <li>
+        <h3>Schlussbestimmungen</h3>
+        <p>Es gilt deutsches Recht. Gerichtsstand ist Stuttgart, soweit der Mieter Unternehmer ist. Sollten einzelne Bestimmungen unwirksam sein, bleibt die Wirksamkeit der übrigen unberührt. Personenbezogene Daten werden nur zur Vertragsabwicklung gespeichert und nach 30 Tagen gelöscht.</p>
+      </li>
+    </ol>
+
+    <div class="signatures">
+      <div class="signature-line">Ort, Datum: {{ABHOL_DATUM}}</div>
+      <div class="signature-line">Unterschrift Mieter</div>
+      <div class="signature-line">Unterschrift Vermieter</div>
+    </div>
+
+    <footer class="doc-footer">
+      <span>Angebot {{ANGEBOTSNUMMER}} · Mietvertrag</span>
+      <span>Holger Kampffmeyer · USt-ID DE362410581 · soundundlicht-stuttgart.de</span>
+    </footer>
+  </main>
+</body>
+</html>

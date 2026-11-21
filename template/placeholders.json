@@ -1,0 +1,83 @@
+{
+  "_hinweis": "Platzhalter werden zur Laufzeit ersetzt. Werte müssen für HTML-Kontext escapet werden (insbesondere Kundenname und Adresse). {{POSITIONEN}} wird durch <tr>-Zeilen ersetzt. Uhrzeiten im Format 'HH:MM', Datum im Format 'TT.MM.JJJJ'.",
+  "assets": {
+    "logo": "assets/djhulk_logo.webp",
+    "css": "assets/document.css",
+    "fonts": "assets/fonts/"
+  },
+  "positionenZeile": {
+    "struktur": "<tr><td class=\"pos-nr\">1.</td><td><strong>Beschreibung</strong><span class=\"pos-detail\">Anmietung: TT.MM.JJJJ HH:MM · Rückgabe: TT.MM.JJJJ HH:MM</span></td><td class=\"qty\">1,00</td><td class=\"unit\">pauschal</td><td class=\"vat\">19 %</td><td class=\"num\">83,19 €</td><td class=\"num\">83,19 €</td></tr>",
+    "hinweis": "Kaution als eigene Zeile mit 0 % MwSt. aufnehmen."
+  },
+  "templates": {
+    "angebot-mietvertrag.html": {
+      "datei": "./template/angebot-mietvertrag.html",
+      "optional": false,
+      "beschreibung": "Angebot (farbig) + Mietvertrag (s/w via .page--mono), zwei A4-Seiten. Wird immer erzeugt.",
+      "tokens": {
+        "{{BETREFF}}": "Betreffzeile, z. B. 'Angebot für LD Maui 28 G3'",
+        "{{KUNDE_NAME}}": "Name des Mieters",
+        "{{KUNDE_ADRESSE}}": "Straße, PLZ, Ort des Mieters",
+        "{{TECHNIK}}": "Kurzbezeichnung der gemieteten Technik",
+        "{{ANGEBOTSNUMMER}}": "A-JJMMTT-NN",
+        "{{DATUM}}": "Erstellungsdatum TT.MM.JJJJ",
+        "{{ANLASS}}": "Anlass aus der Anfrage",
+        "{{ABHOL_DATUM}}": "Datum der Anmietung/Abholung TT.MM.JJJJ",
+        "{{ABHOL_UHRZEIT}}": "Uhrzeit der Abholung HH:MM",
+        "{{RUECKGABE_DATUM}}": "Datum der Rückgabe TT.MM.JJJJ",
+        "{{RUECKGABE_UHRZEIT}}": "Uhrzeit der Rückgabe HH:MM",
+        "{{ABHOLORT}}": "Abhol- und Rückgabeort",
+        "{{RESERVIERUNG_BIS}}": "Reservierungsende TT.MM.JJJJ (Standard 7 Tage vor Abholung)",
+        "{{POSITIONEN}}": "HTML-<tr>-Zeilen der Angebotspositionen inkl. Kaution",
+        "{{NETTO}}": "Nettobetrag formatiert mit €",
+        "{{MWST_BETRAG}}": "Betrag der 19 % MwSt. formatiert mit €",
+        "{{MIETPREIS_BRUTTO}}": "Mietpreis inkl. MwSt., ohne Kaution",
+        "{{KAUTION}}": "Kaution formatiert mit € (0 % MwSt.)",
+        "{{GESAMTBETRAG}}": "Mietpreis brutto + Kaution, bei Übergabe zu zahlen"
+      }
+    },
+    "rechnung.html": {
+      "datei": "./template/rechnung.html",
+      "optional": true,
+      "nurAufAnfrage": true,
+      "beschreibung": "Rechnung oder Storno-Rechnung, farbig, eine A4-Seite. Nur auf expliziten Befehl.",
+      "tokens": {
+        "{{RECHNUNGSNUMMER}}": "Rechnungsnummer R-JJMMTT-NN",
+        "{{RECHNUNGSTYP}}": "'Rechnung' oder 'Storno-Rechnung'",
+        "{{RECHNUNG_LEAD}}": "Einleitungssatz, je nach Typ",
+        "{{RECHNUNGSDATUM}}": "Rechnungsdatum TT.MM.JJJJ",
+        "{{LEISTUNGSDATUM}}": "Datum der Vermietung/Leistung",
+        "{{ANGEBOTSNUMMER}}": "Zugehörige Angebotsnummer",
+        "{{KUNDE_NAME}}": "Name des Mieters",
+        "{{KUNDE_ADRESSE}}": "Straße, PLZ, Ort des Mieters",
+        "{{TECHNIK}}": "Kurzbezeichnung der gemieteten Technik",
+        "{{POSITIONEN}}": "HTML-<tr>-Zeilen der berechneten Positionen",
+        "{{NETTO}}": "Nettobetrag formatiert mit €",
+        "{{MWST_BETRAG}}": "Betrag der 19 % MwSt. formatiert mit €",
+        "{{GESAMT}}": "Rechnungsbetrag formatiert mit €",
+        "{{ZAHLUNGSFRIST}}": "z. B. '14 Tagen'",
+        "{{VERWENDUNGSZWECK}}": "z. B. 'Rechnung R-261121-01'",
+        "{{BANK}}": "Name der Bank – nur lokal aus .env",
+        "{{IBAN}}": "IBAN – nur lokal aus .env",
+        "{{BIC}}": "BIC – nur lokal aus .env"
+      }
+    },
+    "uebergabeprotokoll.html": {
+      "datei": "./template/uebergabeprotokoll.html",
+      "optional": true,
+      "nurAufAnfrage": true,
+      "beschreibung": "Übergabeprotokoll, s/w, eine A4-Seite. Nur über 'protocol <nr>'.",
+      "tokens": {
+        "{{ANGEBOTSNUMMER}}": "A-JJMMTT-NN",
+        "{{KUNDE_NAME}}": "Name des Mieters",
+        "{{TECHNIK}}": "Kurzbezeichnung der gemieteten Technik",
+        "{{ABHOL_DATUM}}": "Datum der Anmietung/Abholung TT.MM.JJJJ",
+        "{{ABHOL_UHRZEIT}}": "Uhrzeit der Abholung HH:MM",
+        "{{RUECKGABE_DATUM}}": "Datum der Rückgabe TT.MM.JJJJ",
+        "{{RUECKGABE_UHRZEIT}}": "Uhrzeit der Rückgabe HH:MM",
+        "{{ABHOLORT}}": "Abhol- und Rückgabeort",
+        "{{KAUTION}}": "Kaution formatiert mit €"
+      }
+    }
+  }
+}
