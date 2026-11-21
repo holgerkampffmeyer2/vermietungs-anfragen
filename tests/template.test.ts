@@ -41,6 +41,13 @@ describe("Templates", () => {
     expect(contract).toContain("80 %");
   });
 
+  it("Vertragsseite setzt die Textfarbe explizit auf dunkel", () => {
+    const css = readFileSync(resolve(root, "template/assets/document.css"), "utf8");
+    const rule = css.match(/\.page--mono\s*\{[\s\S]*?\}/)?.[0] ?? "";
+    expect(rule).toMatch(/color:\s*var\(--text\)/);
+    expect(rule).toMatch(/--text:\s*#111111/);
+  });
+
   it("Übergabeprotokoll ist einseitig und s/w", () => {
     const html = htmlFor("uebergabeprotokoll.html");
     expect(html).toContain('class="page page--mono"');

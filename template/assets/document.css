@@ -392,6 +392,7 @@ ul.clean li::marker { color: var(--accent); }
   --muted: #444444;
   --border: #999999;
   background: #ffffff;
+  color: var(--text);
 }
 
 .page--mono .brand img { filter: invert(1); }
