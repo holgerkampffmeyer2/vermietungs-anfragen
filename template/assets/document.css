@@ -99,7 +99,7 @@ body {
   height: 1mm;
   border-radius: 999px;
   background: linear-gradient(90deg, var(--secondary), var(--accent));
-  margin-bottom: 6mm;
+  margin-bottom: 4mm;
 }
 
 h1, h2, h3 {
@@ -109,7 +109,7 @@ h1, h2, h3 {
 }
 
 h1 {
-  font-size: 18pt;
+  font-size: 16pt;
   line-height: 1.15;
   background: linear-gradient(135deg, #60a5fa, var(--accent));
   -webkit-background-clip: text;
@@ -118,12 +118,12 @@ h1 {
 }
 
 h2 {
-  font-size: 13pt;
+  font-size: 12pt;
   color: var(--text);
   display: flex;
   align-items: center;
   gap: 2.5mm;
-  margin-bottom: 2mm;
+  margin-bottom: 1.5mm;
   break-after: avoid;
 }
 
@@ -143,9 +143,9 @@ p { margin: 0 0 1.5mm; }
 .muted { color: var(--muted); }
 
 .lead {
-  font-size: 10pt;
+  font-size: 9.5pt;
   color: var(--text);
-  margin-top: 2mm;
+  margin-top: 1.5mm;
   max-width: 165mm;
 }
 
@@ -154,7 +154,7 @@ p { margin: 0 0 1.5mm; }
   align-items: flex-end;
   justify-content: space-between;
   gap: 8mm;
-  margin-bottom: 5mm;
+  margin-bottom: 4mm;
 }
 
 .doc-tag {
@@ -175,30 +175,30 @@ p { margin: 0 0 1.5mm; }
   background: linear-gradient(135deg, var(--surface) 0%, color-mix(in srgb, var(--secondary) 10%, var(--surface)) 100%);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 4mm 5mm;
-  margin-bottom: 5mm;
+  padding: 3mm 4mm;
+  margin-bottom: 4mm;
   break-inside: avoid;
 }
 
 .meta-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 10mm;
-  row-gap: 2mm;
+  grid-template-columns: 1fr 1fr 1fr;
+  column-gap: 6mm;
+  row-gap: 1.5mm;
 }
 
-.meta-item { display: flex; flex-direction: column; gap: 0.5mm; }
+.meta-item { display: flex; flex-direction: column; gap: 0.2mm; }
 
 .meta-label {
   display: block;
-  font-size: 7pt;
+  font-size: 6.5pt;
   text-transform: uppercase;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
   color: var(--muted);
-  margin-bottom: 0.8mm;
+  margin-bottom: 0.3mm;
 }
 
-.meta-value { font-size: 9.5pt; font-weight: 600; color: var(--text); }
+.meta-value { font-size: 8.5pt; font-weight: 600; color: var(--text); line-height: 1.25; }
 
 table {
   width: 100%;
@@ -303,9 +303,11 @@ ul.clean li::marker { color: var(--accent); }
 .clauses li {
   counter-increment: clause;
   position: relative;
-  padding-left: 9mm;
-  margin-bottom: 2mm;
+  padding-left: 8mm;
+  margin-bottom: 1.5mm;
   break-inside: avoid;
+  font-size: 8.8pt;
+  line-height: 1.35;
 }
 .clauses li::before {
   content: "§ " counter(clause);
@@ -315,7 +317,7 @@ ul.clean li::marker { color: var(--accent); }
   font-family: "Josefin Sans", sans-serif;
   font-weight: 700;
   color: var(--accent);
-  font-size: 8.5pt;
+  font-size: 8pt;
 }
 
 .signoff { margin-top: 4mm; }
@@ -337,16 +339,17 @@ ul.clean li::marker { color: var(--accent); }
 .signatures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6mm;
-  margin-top: 4mm;
+  gap: 5mm;
+  margin-top: 3mm;
   break-inside: avoid;
 }
 
 .signature-line {
-  border-top: 1px solid var(--border);
-  padding-top: 1.5mm;
-  font-size: 7.5pt;
+  border-top: 1px solid var(--text);
+  padding-top: 1.2mm;
+  font-size: 7pt;
   color: var(--muted);
+  min-height: 9mm;
 }
 
 .check-grid {
