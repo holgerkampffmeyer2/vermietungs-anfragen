@@ -340,7 +340,8 @@ ul.clean li::marker { color: var(--accent); }
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 5mm;
-  margin-top: 3mm;
+  margin-top: auto;
+  padding-top: 10mm;
   break-inside: avoid;
 }
 
