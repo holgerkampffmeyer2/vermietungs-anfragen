@@ -1,0 +1,165 @@
+# Vermietungs-Anfragen
+
+Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Das Tool erstellt aus Gmail-Anfragen vorbereitete Angebotsdokumente und nach Prüfung ein finales PDF inkl. Kalenderterminen und Gmail-Entwurf.
+
+**Wichtig:** Das Angebot ist eine **Reservierung**. Der verbindliche Vertrag und die Zahlung von Miete + Kaution erfolgen **ausschließlich bei Abholung vor Ort**. Eine Überweisung vorab ist nur Vorauszahlung, nie Annahme. Das Tool versendet **keine** Mails automatisch; es erstellt nur Gmail-Entwürfe.
+
+## Voraussetzungen
+
+- Node.js `>=22`
+- pnpm
+- Google-Cloud-Projekt mit Gmail, Drive, Docs und Calendar API
+- lokaler Google-Drive-Mount-Pfad in `.env` (für optionale lokale PDF-Spiegel)
+- Katalog-Feed: `/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json`
+
+## Setup
+
+```bash
+cd /mnt/c/work/vermietungs-anfragen
+cp .env.example .env        # lokal ausfüllen, nicht committen
+pnpm install
+```
+
+1. Google OAuth einrichten: [`docs/oauth-setup.md`](docs/oauth-setup.md)
+2. OAuth-Consent ausführen:
+
+```bash
+pnpm auth:oauth
+```
+
+3. Konfiguration prüfen:
+
+```bash
+pnpm start doctor
+pnpm start setup
+pnpm start template inspect
+```
+
+## Wichtige Dateien
+
+| Datei | Zweck |
+| --- | --- |
+| `.env` | lokale Secrets/Pfade/Bankdaten, **gitignored** |
+| `.env.example` | Vorlage für lokale Konfiguration |
+| `config.json` | nicht-geheime Einstellungen |
+| `config/template-map.json` | Datenblock-Schema, `[ber]`-Regeln, Summen |
+| `template/*.html` | Angebots-, Rechnungs-, Übergabeprotokoll-Template |
+| `state/` | `counter.json`, `offers.json` – **gitignored** |
+| `.secrets/` | OAuth-Client/Token – **gitignored** |
+
+## Workflow
+
+### 1. Anfrage finden
+
+```bash
+pnpm start inquiries --date 22.11.2026
+pnpm start inquiries --q "Kampffmeyer"
+pnpm start inspect <gmailId>
+```
+
+Die Suche ist rein lesend: Mails werden nicht als gelesen markiert, verschoben oder gelöscht.
+
+### 2. Angebot vorbereiten (`offer`)
+
+```bash
+pnpm start offer --date 22.11.2026 --dry-run
+pnpm start offer --id <gmailId>
+```
+
+`offer` macht:
+
+- Anfrage parsen und Review-Daten abfragen
+- Angebotsnummer vergeben (`A-JJMMTT-NN`)
+- Datumsordner `dd.MM.yyyy` (Abholdatum) im Drive-Root anlegen
+- Google Doc mit Datenblock anlegen
+- Status in `state/offers.json` speichern
+
+`offer` macht **nicht**: kein PDF, kein Kalendertermin, kein Gmail-Entwurf. Mit `--dry-run` wird nichts geschrieben.
+
+### 3. Datenblock im Google Doc prüfen
+
+Der Doc-Datenblock ist Master. Bereiche:
+
+- `== EINGABE – bitte prüfen/ergänzen ==` – Kundendaten, Zeiten, Kaution
+- `== POSITIONEN – Netto ODER Brutto eintragen ==` – pro Position genau Netto **oder** Brutto eintragen
+- `== BERECHNET – [ber] nicht ändern ==` – vom Tool berechnete Summen
+
+`TECHNIK` und `BETREFF` werden aus der ersten Position abgeleitet und nicht doppelt eingegeben. `[ber]`-Zellen werden bei `finalize` vom Tool zurückgeschrieben.
+
+### 4. Angebot finalisieren (`finalize`)
+
+```bash
+pnpm start finalize <angebotsnummer> --dry-run
+pnpm start finalize <angebotsnummer>
+```
+
+Vor dem Schreiben zeigt `finalize` Änderungen/Summen und fragt nach Bestätigung. Nach Bestätigung:
+
+- liest Datenblock aus dem Doc
+- schreibt `[ber]`-Werte zurück
+- rendert HTML/PDF und lädt das PDF hoch
+- legt zwei Kalendertermine an (ganztägig Block + Abholung/Rückgabe)
+- erstellt Gmail-Entwurf mit PDF-Anhang
+
+`finalize` sendet keine Mail. Mit `--dry-run` wird nichts geschrieben.
+
+### 5. Status / Resume
+
+```bash
+pnpm start status
+pnpm start status <angebotsnummer>
+pnpm start resume <angebotsnummer>
+```
+
+`state/offers.json` enthält den Fortschritt (`completedSteps`), damit Teilfehler fortgesetzt werden können.
+
+## Befehle
+
+```text
+pnpm start auth                 # Hinweis auf pnpm auth:oauth
+pnpm auth:oauth                 # Browser-OAuth, Token lokal speichern
+pnpm start doctor               # Konfiguration/Tokens prüfen
+pnpm start setup                # Drive-Root/IDs prüfen
+pnpm start inquiries [--date TT.MM.JJJJ] [--q ...] [--source website|kleinanzeigen|direct]
+pnpm start inspect <gmailId>
+pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
+pnpm start finalize <angebotsnummer> [--dry-run]
+pnpm start status [<angebotsnummer>]
+pnpm start resume <angebotsnummer>
+pnpm start template inspect
+```
+
+Vorbereitet, noch nicht implementiert: `confirm`, `storno`, `invoice`, `protocol`, `expire`.
+
+## Entwicklung / Checks
+
+```bash
+pnpm test:templates
+pnpm test
+pnpm typecheck
+pnpm lint
+```
+
+Bei Template-Änderungen zusätzlich PDF-Render prüfen:
+
+```bash
+pnpm render template/angebot-mietvertrag.html /tmp/opencode/values.json /tmp/opencode/angebot.html /tmp/opencode/angebot.pdf
+pnpm render template/rechnung.html /tmp/opencode/values.json /tmp/opencode/rechnung.html /tmp/opencode/rechnung.pdf
+pnpm render template/uebergabeprotokoll.html /tmp/opencode/values.json /tmp/opencode/protokoll.html /tmp/opencode/protokoll.pdf
+```
+
+Erwartung: Angebot/Mietvertrag 2 Seiten, Rechnung 1, Protokoll 1; Inhalte s/w, Header-Trennbalken mit sichtbarem Verlauf.
+
+## Sicherheit / Regeln
+
+- Keine Secrets committen: `.env`, `.secrets/`, `state/`, `output/` sind gitignored.
+- Keine Mail automatisch senden; nur `drafts.create`.
+- Jede schreibende Aktion vor Ausführung anzeigen/bestätigen; `--dry-run` für sichere Vorschau.
+- Keine neuen Google-Scopes ohne explizite Entscheidung.
+- `rg` ist auf dieser Maschine nicht installiert; Suche über Serena/Grep-Tool.
+
+## Weitere Doku
+
+- [`AGENTS.md`](AGENTS.md) – Arbeitsregeln für Agenten
+- [`PLAN.md`](PLAN.md) – Entscheidungen und Umsetzungsstand
+- [`docs/oauth-setup.md`](docs/oauth-setup.md) – Google OAuth Setup
