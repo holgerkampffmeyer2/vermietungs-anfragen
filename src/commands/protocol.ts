@@ -35,11 +35,11 @@ export async function commandProtocol(args: CliArgs, config: AppConfig): Promise
   const auth = createOAuthClient(config.paths.clientSecret);
   const drive = driveClient(auth);
   const folder = offer.driveFolderId && offer.driveFolderPath
-    ? { id: offer.driveFolderId, path: offer.driveFolderPath }
+    ? { id: offer.driveFolderId, path: offer.driveFolderPath, localPath: config.paths.localMirror ? join(config.paths.localMirror, offer.driveFolderPath.split("/").pop() ?? "") : undefined }
     : await ensureOfferFolder(drive, config, data.fields.ABHOL_DATUM);
   offer.driveFolderId = folder.id; offer.driveFolderPath = folder.path;
   offer.protocolPdfId = await uploadPdf(drive, folder.id, `${number}-uebergabeprotokoll.pdf`, pdf);
-  mirrorPdfLocally(folder.path, pdfPath, `${number}-uebergabeprotokoll.pdf`);
+  mirrorPdfLocally(folder.localPath, pdfPath, `${number}-uebergabeprotokoll.pdf`);
   markStep(offer, "protocol");
   upsertOffer(config.paths.state, offer);
   console.log(`\nProtokoll erstellt: ${pdfPath} · Drive ${offer.protocolPdfId}`);

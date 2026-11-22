@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { google } from "googleapis";
 
-/** Bestehender Scope-Satz – die Docs-API wird über `drive` autorisiert. */
+/** Docs-API läuft über drive.file; Zugriff nur auf von der App erstellte/freigegebene Dateien. */
 export const SCOPES = [
   "https://www.googleapis.com/auth/gmail.readonly",
   "https://www.googleapis.com/auth/gmail.compose",
-  "https://www.googleapis.com/auth/drive",
+  "https://www.googleapis.com/auth/drive.file",
   "https://www.googleapis.com/auth/calendar.events"
 ];
 

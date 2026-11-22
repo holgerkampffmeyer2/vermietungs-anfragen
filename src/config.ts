@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { parseDrivePath } from "./google/drive-path.js";
@@ -13,8 +13,6 @@ const EnvSchema = z.object({
   GMAIL_TIMEZONE: z.string().default("Europe/Berlin"),
   GMAIL_DEFAULT_LOOKBACK_DAYS: z.coerce.number().default(7),
   CALENDAR_ID: z.string().default("primary"),
-  DRIVE_ROOT_FOLDER_NAME: z.string().default("DJ Gewerbe"),
-  GOOGLE_DRIVE_PATH: z.string().default("G:/Meine Ablage/DJ Gewerbe"),
   CATALOG_PATH: z.string().default("/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json"),
   DEFAULT_DEPOSIT_EUR: z.coerce.number().default(150),
   DEFAULT_VAT_RATE: z.string().default("0.19"),
@@ -25,13 +23,18 @@ const EnvSchema = z.object({
   OFFERS_STATE_PATH: z.string().default("./state/offers.json"),
   TEMPLATE_MAP_PATH: z.string().default("./config/template-map.json"),
   TEMPLATE_ANGEBOT_PATH: z.string().default("./template/angebot-mietvertrag.html"),
+  LOCAL_MIRROR_PATH: z.string().optional(),
   BANK_NAME: z.string().optional(),
   BANK_IBAN: z.string().optional(),
   BANK_BIC: z.string().optional()
 });
 
 const ConfigSchema = z.object({
-  drive: z.object({ rootFolderId: z.string().nullable().default(null), dateFolderFormat: z.string().default("dd.MM.yyyy") }),
+  drive: z.object({
+    appFolderId: z.string().nullable().default(null),
+    appFolderName: z.string().default("Vermietungs-Anfragen"),
+    dateFolderFormat: z.string().default("dd.MM.yyyy")
+  }),
   calendar: z.object({
     timezone: z.string().default("Europe/Berlin"),
     blockTitleTemplate: z.string().default("Block {mieter} {technik}"),
@@ -60,7 +63,15 @@ export interface AppConfig {
   config: z.infer<typeof ConfigSchema>;
   schema: TemplateMap;
   vatBasisPoints: number;
-  paths: Record<string, string>;
+  paths: {
+    localMirror?: string;
+    state: string;
+    counter: string;
+    template: string;
+    catalog: string;
+    clientSecret: string;
+    output: string;
+  };
 }
 
 export function loadConfig(root = process.cwd()): AppConfig {
@@ -75,10 +86,16 @@ export function loadConfig(root = process.cwd()): AppConfig {
     offerNumber: raw.offerNumber ?? {}
   });
   const schema = JSON.parse(readFileSync(resolve(root, env.TEMPLATE_MAP_PATH), "utf8")) as TemplateMap;
-  const drivePath = parseDrivePath(env.GOOGLE_DRIVE_PATH);
+  const rawMirror = env.LOCAL_MIRROR_PATH?.trim();
+  let localMirror: string | undefined;
+  if (rawMirror) {
+    const candidate = /^[A-Za-z]:[\\/]|^\/mnt\/[A-Za-z]\//.test(rawMirror)
+      ? parseDrivePath(rawMirror).mount
+      : resolve(root, rawMirror);
+    localMirror = existsSync(candidate) ? candidate : undefined;
+  }
   const paths = {
-    driveMount: drivePath.mount,
-    drivePath: drivePath.canonical,
+    localMirror,
     state: resolve(root, env.OFFERS_STATE_PATH),
     counter: resolve(root, env.COUNTER_PATH),
     template: resolve(root, env.TEMPLATE_ANGEBOT_PATH),

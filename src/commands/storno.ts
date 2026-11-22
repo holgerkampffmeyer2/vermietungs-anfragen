@@ -77,10 +77,10 @@ export async function commandStorno(args: CliArgs, config: AppConfig): Promise<v
   const pdf = await renderPdf(htmlPath, pdfPath);
   const auth = createOAuthClient(config.paths.clientSecret);
   const drive = driveClient(auth);
-  const folder = offer.driveFolderId && offer.driveFolderPath ? {id:offer.driveFolderId,path:offer.driveFolderPath} : await ensureOfferFolder(drive, config, data.fields.ABHOL_DATUM);
+  const folder = offer.driveFolderId && offer.driveFolderPath ? {id:offer.driveFolderId,path:offer.driveFolderPath, localPath: config.paths.localMirror ? join(config.paths.localMirror, offer.driveFolderPath.split("/").pop() ?? "") : undefined} : await ensureOfferFolder(drive, config, data.fields.ABHOL_DATUM);
   offer.driveFolderId = folder.id; offer.driveFolderPath = folder.path;
   const fileId = await uploadPdf(drive, folder.id, `${invNr}.pdf`, pdf);
-  mirrorPdfLocally(folder.path, pdfPath, `${invNr}.pdf`);
+  mirrorPdfLocally(folder.localPath, pdfPath, `${invNr}.pdf`);
   const gmail = gmailClient(auth);
   const draftId = await createDraftWithPdf(gmail, { from: config.env.GMAIL_USER, to: offer.inquiry.email, subject: `Storno-Rechnung ${invNr} – ${data.fields.TECHNIK}`, body: [`Hallo ${data.fields.KUNDE_NAME},`,``,`anbei erhalten Sie die Storno-Rechnung ${invNr} über ${values.GESAMT} (${Math.round(rate*100)} % des Mietpreises).`,`Grund: ${reason}`,``,`Mit freundlichen Grüßen`,`Holger Kampffmeyer`].join("\n"), attachmentName: `${invNr}.pdf`, attachment: pdf });
   offer.invoiceNumber = invNr; offer.status = "storniert"; markStep(offer, "storno"); upsertOffer(config.paths.state, offer);

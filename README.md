@@ -9,7 +9,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Das Tool ers
 - Node.js `>=22`
 - pnpm
 - Google-Cloud-Projekt mit Gmail, Drive, Docs und Calendar API
-- lokaler Google-Drive-Mount-Pfad in `.env` (für optionale lokale PDF-Spiegel)
+- Google Drive App-Ordner-ID (`drive.appFolderId` in `config.json`, wird von `pnpm start setup` angelegt)
 - Katalog-Feed: `/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json`
 
 ## Setup
@@ -27,11 +27,11 @@ pnpm install
 pnpm auth:oauth
 ```
 
-3. Konfiguration prüfen:
+3. App-Ordner anlegen/prüfen und Konfiguration prüfen:
 
 ```bash
+pnpm start setup          # legt Vermietungs-Anfragen-Ordner an, speichert appFolderId
 pnpm start doctor
-pnpm start setup
 pnpm start template inspect
 ```
 
@@ -70,7 +70,7 @@ pnpm start offer --id <gmailId>
 
 - Anfrage parsen und Review-Daten abfragen
 - Angebotsnummer vergeben (`A-JJMMTT-NN`)
-- Datumsordner `dd.MM.yyyy` (Abholdatum) im Drive-Root anlegen
+- Datumsordner `dd.MM.yyyy` (Abholdatum) im App-Drive-Ordner anlegen
 - Google Doc mit Datenblock anlegen
 - Status in `state/offers.json` speichern
 
@@ -119,7 +119,7 @@ pnpm start resume <angebotsnummer>
 pnpm start auth                 # Hinweis auf pnpm auth:oauth
 pnpm auth:oauth                 # Browser-OAuth, Token lokal speichern
 pnpm start doctor               # Konfiguration/Tokens prüfen
-pnpm start setup                # Drive-Root/IDs prüfen
+pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
 pnpm start inquiries [--date TT.MM.JJJJ] [--q ...] [--source website|kleinanzeigen|direct]
 pnpm start inspect <gmailId>
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]

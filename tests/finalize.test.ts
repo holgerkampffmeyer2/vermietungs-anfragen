@@ -42,9 +42,10 @@ vi.mock("../src/google/folder.js", () => ({
   ensureOfferFolder: async () => ({
     id: "fallback-folder",
     name: "05.12.2026",
-    path: "G:/Meine Ablage/DJ Gewerbe/05.12.2026"
+    path: "Vermietungs-Anfragen/05.12.2026",
+    localPath: globalThis.__testMirrorDir
   }),
-  mirrorPdfLocally: () => globalThis.__testMirrorPath
+  mirrorPdfLocally: (dir: string | undefined) => dir ? `${dir}/A-261122-01.pdf` : undefined
 }));
 vi.mock("../src/google/calendar.js", () => ({
   calendarClient: () => ({}),
@@ -96,7 +97,7 @@ declare global {
   var __testBlock: string;
   var __testTemplate: string;
   var __testOffers: OfferState[];
-  var __testMirrorPath: string | undefined;
+  var __testMirrorDir: string | undefined;
 }
 
 import { parseArgs } from "../src/cli.js";
@@ -112,12 +113,10 @@ function config(): AppConfig {
     env: {
       GOOGLE_CLIENT_SECRET_PATH: "./.secrets/client_secret.json",
       GMAIL_USER: "test@example.com",
-      DRIVE_ROOT_FOLDER_NAME: "DJ Gewerbe",
-      GOOGLE_DRIVE_PATH: "G:/Meine Ablage/DJ Gewerbe",
       CALENDAR_ID: "primary"
     } as AppConfig["env"],
     config: {
-      drive: { rootFolderId: null, dateFolderFormat: "dd.MM.yyyy" },
+      drive: { appFolderId: "root-id", appFolderName: "Vermietungs-Anfragen", dateFolderFormat: "dd.MM.yyyy" },
       calendar: {
         timezone: "Europe/Berlin",
         blockTitleTemplate: "Block {mieter} {technik}",
@@ -127,8 +126,6 @@ function config(): AppConfig {
     schema,
     vatBasisPoints: 1900,
     paths: {
-      driveMount: "/mnt/g/Meine Ablage/DJ Gewerbe",
-      drivePath: "G:/Meine Ablage/DJ Gewerbe",
       state: "/tmp/offers.json",
       counter: "/tmp/counter.json",
       template: "/tmp/angebot.html",
@@ -164,7 +161,7 @@ function offer(): OfferState {
     createdAt: "2026-11-22",
     docId: "doc-1",
     driveFolderId: "folder-1",
-    driveFolderPath: "G:/Meine Ablage/DJ Gewerbe/05.12.2026",
+    driveFolderPath: "Vermietungs-Anfragen/05.12.2026",
     offerData: data,
     completedSteps: []
   };
@@ -182,7 +179,7 @@ describe("finalize", () => {
     globalThis.__testBlock = serializeDataBlock(sampleData(), schema);
     globalThis.__testTemplate = offerTemplate();
     globalThis.__testOffers = [];
-    globalThis.__testMirrorPath = undefined;
+    globalThis.__testMirrorDir = undefined;
   });
 
   it("Dry-Run liest das Doc, schreibt aber nichts", async () => {
@@ -216,15 +213,17 @@ describe("finalize", () => {
     await commandFinalize(parseArgs(["finalize", "A-261122-01"]), config());
 
     expect(calls.uploadFolder).toBe("folder-1");
-    expect(globalThis.__testOffers[0]?.driveFolderPath).toBe("G:/Meine Ablage/DJ Gewerbe/05.12.2026");
+    expect(globalThis.__testOffers[0]?.driveFolderPath).toBe("Vermietungs-Anfragen/05.12.2026");
   });
 
-  it("spiegelt das PDF in den lokalen Mount, wenn er erreichbar ist", async () => {
-    globalThis.__testMirrorPath = "/mnt/g/Meine Ablage/DJ Gewerbe/05.12.2026/A-261122-01.pdf";
+  it("spiegelt das PDF in den lokalen Spiegel, wenn konfiguriert", async () => {
+    globalThis.__testMirrorDir = "/tmp/mirror/05.12.2026";
     globalThis.__testOffers = [offer()];
+    const cfg = config();
+    cfg.paths.localMirror = "/tmp/mirror";
 
-    await commandFinalize(parseArgs(["finalize", "A-261122-01"]), config());
+    await commandFinalize(parseArgs(["finalize", "A-261122-01"]), cfg);
 
-    expect(globalThis.__testOffers[0]?.pdfLocalPath).toBe(globalThis.__testMirrorPath);
+    expect(globalThis.__testOffers[0]?.pdfLocalPath).toBe("/tmp/mirror/05.12.2026/A-261122-01.pdf");
   });
 });

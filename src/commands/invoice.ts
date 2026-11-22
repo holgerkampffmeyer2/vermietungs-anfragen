@@ -71,11 +71,11 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
   const auth = createOAuthClient(config.paths.clientSecret);
   const drive = driveClient(auth);
   const folder = offer.driveFolderId && offer.driveFolderPath
-    ? { id: offer.driveFolderId, path: offer.driveFolderPath }
+    ? { id: offer.driveFolderId, path: offer.driveFolderPath, localPath: config.paths.localMirror ? join(config.paths.localMirror, offer.driveFolderPath.split("/").pop() ?? "") : undefined }
     : await ensureOfferFolder(drive, config, data.fields.ABHOL_DATUM);
   offer.driveFolderId = folder.id; offer.driveFolderPath = folder.path;
   const fileId = await uploadPdf(drive, folder.id, `${invNr}.pdf`, pdf);
-  mirrorPdfLocally(folder.path, pdfPath, `${invNr}.pdf`);
+  mirrorPdfLocally(folder.localPath, pdfPath, `${invNr}.pdf`);
 
   const gmail = gmailClient(auth);
   const draftId = await createDraftWithPdf(gmail, {

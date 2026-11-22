@@ -10,7 +10,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 
 - Workspace: `/mnt/c/work/vermietungs-anfragen` (= `C:\work\vermietungs-anfragen`).
 - Website: `/mnt/c/work/soundundlicht-stuttgart.de`; Katalog-Feed: `dist/marketplace.json`.
-- Google Drive: Mount `G:\Meine Ablage\DJ Gewerbe`, in `.env` als `GOOGLE_DRIVE_PATH="G:/Meine Ablage/DJ Gewerbe"`. In WSL meist nicht als `/mnt/g/…` erreichbar → Docs/PDFs via Drive-API, lokaler Datumsordner und PDF-Spiegel nur bei vorhandenem Mount. „Meine Ablage“ = My Drive/root, kein API-Ordner.
+- Google Drive: App arbeitet mit `drive.file`-Scope nur im exklusiven App-Ordner (`config.json: drive.appFolderId`, angelegt via `pnpm start setup`). Datumsordner/Dateien werden unterhalb dieses Ordners erstellt. Optionaler lokaler PDF-Spiegel über `LOCAL_MIRROR_PATH`; Standard ist nur `output/`.
 - Node >= 22, pnpm 12, TypeScript 7, ESM (`"type": "module"`, `NodeNext`), Vitest, ESLint (Flat Config).
 - Playwright ist **nicht** hier installiert; PDF-Renderchecks nutzen das Playwright der Website via `createRequire("/mnt/c/work/soundundlicht-stuttgart.de/package.json")`.
 
@@ -89,8 +89,8 @@ confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht
 - Der Google Doc-Datenblock ist Master; `finalize` schreibt ausschließlich `[ber]`-markierte Zellen zurück.
 - Jede Information wird nur einmal eingegeben; abgeleitete Werte (`TECHNIK`, `BETREFF`) entstehen aus der ersten Position.
 - Katalogpreis ist Brutto-Vorschlag; `DEFAULT_VAT_RATE` aus `.env` ist einzige MwSt-Quelle.
-- Docs API läuft über den vorhandenen `drive`-Scope; keine neuen Google-Scopes.
-- Neue Angebote liegen im Datumsordner `dd.MM.yyyy` (Abholdatum) unter dem aus `GOOGLE_DRIVE_PATH` gelösten Root; `finalize` verwendet die im State gespeicherte Ordner-ID, nicht das editierte Datum.
+- Docs API läuft über den vorhandenen `drive.file`-Scope; keine neuen Google-Scopes.
+- Neue Angebote liegen im Datumsordner `dd.MM.yyyy` (Abholdatum) unter dem App-Ordner (`drive.appFolderId`); `finalize` verwendet die im State gespeicherte Ordner-ID, nicht das editierte Datum.
 
 ### Vorher fragen
 

@@ -103,12 +103,12 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
 
   const drive = driveClient(auth);
   const folder = offer.driveFolderId && offer.driveFolderPath
-    ? { id: offer.driveFolderId, path: offer.driveFolderPath }
+    ? { id: offer.driveFolderId, path: offer.driveFolderPath, localPath: config.paths.localMirror ? join(config.paths.localMirror, offer.driveFolderPath.split("/").pop() ?? "") : undefined }
     : await ensureOfferFolder(drive, config, data.fields.ABHOL_DATUM);
   offer.driveFolderId = folder.id;
   offer.driveFolderPath = folder.path;
   offer.pdfId = await uploadPdf(drive, folder.id, `${number}.pdf`, pdf);
-  offer.pdfLocalPath = mirrorPdfLocally(folder.path, pdfPath, `${number}.pdf`) ?? undefined;
+  offer.pdfLocalPath = mirrorPdfLocally(folder.localPath, pdfPath, `${number}.pdf`) ?? undefined;
   markStep(offer, "pdfUpload");
   upsertOffer(config.paths.state, offer);
 

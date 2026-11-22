@@ -4,7 +4,7 @@ import { isDryRun, optionString } from "../cli.js";
 import type { AppConfig } from "../config.js";
 import type { OfferData, OfferState } from "../domain.js";
 import { createOAuthClient } from "../google/auth.js";
-import { joinDrivePath } from "../google/drive-path.js";
+// (drive-path import removed: Drive root is now ID-based)
 import { createDocFromHtml, driveClient } from "../google/drive.js";
 import { ensureOfferFolder } from "../google/folder.js";
 import { docsClient, insertTextAtStart } from "../google/docs.js";
@@ -221,7 +221,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   markStep(offer, "dataBlock");
   upsertOffer(config.paths.state, offer);
 
-  console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokal nicht gemountet)"}`);
+  console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokaler Spiegel deaktiviert)"}`);
   console.log(`Bereit: https://docs.google.com/document/d/${offer.docId}/edit`);
   console.log(`Datenblock oben ergänzen/korrigieren, dann: pnpm start finalize ${number}`);
 }

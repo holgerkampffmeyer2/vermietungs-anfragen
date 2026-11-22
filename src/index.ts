@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { CliArgs } from "./cli.js";
 import { optionString, parseArgs } from "./cli.js";
@@ -11,9 +11,8 @@ import { commandProtocol } from "./commands/protocol.js";
 import { commandStorno } from "./commands/storno.js";
 import { loadConfig } from "./config.js";
 import { createOAuthClient } from "./google/auth.js";
-import { parseDrivePath } from "./google/drive-path.js";
 import { driveClient } from "./google/drive.js";
-import { resolveDriveRoot } from "./google/folder.js";
+import { createAppFolder, resolveAppFolder } from "./google/folder.js";
 import { gmailClient, readMessage, searchInquiries } from "./google/gmail.js";
 import { closePrompt } from "./prompt.js";
 import { loadOffers } from "./state.js";
@@ -21,7 +20,7 @@ import { loadOffers } from "./state.js";
 const help = `Verfügbare Befehle:
   auth                                    OAuth-Consent (script: pnpm auth:oauth)
   doctor                                  Konfiguration und Tokens prüfen
-  setup                                   Drive-IDs anzeigen
+  setup [--folder-id <id>]                App-Ordner in Drive anlegen/prüfen
   inquiries [--date TT.MM.JJJJ] [--q ...] Anfragen lesend suchen
   inspect <gmailId>                       Rohinhalt einer Mail anzeigen
   offer [--date ...] [--q ...] [--dry-run] Angebot vorbereiten (Google Doc)
@@ -44,13 +43,13 @@ function commandDoctor(config: ReturnType<typeof loadConfig>): void {
     ["OAuth-Client", existsSync(config.paths.clientSecret)],
     ["Token", existsSync(resolve(config.root, ".secrets/token.json"))],
     ["Katalog", existsSync(config.paths.catalog)],
-    ["Drive-Mount", existsSync(config.paths.driveMount)]
+    ["Drive-App-Ordner-ID", Boolean(config.config.drive.appFolderId)]
   ];
   for (const [name, ok] of checks) {
     console.log(`${ok ? "OK  " : "FEHLT"} ${name}`);
   }
-  const drivePath = parseDrivePath(config.env.GOOGLE_DRIVE_PATH);
-  console.log(`Drive-Pfad: ${drivePath.canonical} → API /${drivePath.apiSegments.join("/")} · lokal ${config.paths.driveMount}`);
+  console.log(`Drive-App: ${config.config.drive.appFolderName} (${config.config.drive.appFolderId ?? "nicht gesetzt"})`);
+  console.log(`Lokaler Spiegel: ${config.paths.localMirror ?? "deaktiviert (nur output/)"}`);
 }
 
 async function commandInquiries(args: CliArgs, config: ReturnType<typeof loadConfig>): Promise<void> {
@@ -83,9 +82,26 @@ async function main(): Promise<void> {
       break;
     case "setup": {
       const auth = createOAuthClient(config.paths.clientSecret);
-      const rootId = await resolveDriveRoot(driveClient(auth), config);
-      console.log(`Drive-Root: ${config.paths.drivePath} → ID ${rootId}`);
-      console.log(`Lokal: ${config.paths.driveMount} ${existsSync(config.paths.driveMount) ? "erreichbar" : "nicht erreichbar (Drive-API aktiv)"}`);
+      const drive = driveClient(auth);
+      let folderId = config.config.drive.appFolderId;
+      let created = false;
+      if (args.options["folder-id"]) {
+        folderId = String(args.options["folder-id"]);
+      }
+      if (!folderId) {
+        folderId = await createAppFolder(drive, config.config.drive.appFolderName);
+        created = true;
+      }
+      const cfgPath = resolve(config.root, "config.json");
+      const raw = JSON.parse(readFileSync(cfgPath, "utf8")) as Record<string, unknown>;
+      raw.drive = { ...(raw.drive as Record<string, unknown> ?? {}), appFolderId: folderId, appFolderName: config.config.drive.appFolderName };
+      writeFileSync(cfgPath, JSON.stringify(raw, null, 2) + "\n", "utf8");
+      config.config.drive.appFolderId = folderId;
+      const folder = await resolveAppFolder(drive, config);
+      console.log(`${created ? "Angelegt" : "Geprüft"}: ${folder.name} → ID ${folder.id}`);
+      console.log(`URL: https://drive.google.com/drive/folders/${folder.id}`);
+      console.log("Hinweis: Ordner kann in der Drive-UI verschoben werden (z. B. unter DJ Gewerbe); ID/Zugriff bleiben erhalten.");
+      if (args.options["folder-id"]) console.log("Hinweis: --folder-id setzt nur die ID; mit drive.file muss der Ordner der App freigegeben/erstellt sein.");
       break;
     }
     case "inquiries":

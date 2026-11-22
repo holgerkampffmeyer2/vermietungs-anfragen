@@ -27,7 +27,7 @@ Im Projekt unter **APIs & Dienste → Bibliothek** diese APIs aktivieren:
 4. Berechtigungen (Scopes) hinzufügen:
    - `https://www.googleapis.com/auth/gmail.readonly`
    - `https://www.googleapis.com/auth/gmail.compose`
-   - `https://www.googleapis.com/auth/drive`
+   - `https://www.googleapis.com/auth/drive.file`
    - `https://www.googleapis.com/auth/calendar.events`
 5. **Testnutzer** die eigene Gmail-Adresse hinzufügen. Solange sich die App im Testmodus befindet, hat nur dieses Konto Zugriff – ein Verifizierungsverfahren ist dann nicht nötig.
 
@@ -55,7 +55,7 @@ pnpm start template inspect
 
 `auth` startet einen lokalen HTTP-Server auf Port 3000, öffnet den Browser mit der Consent-Seite und tauscht den erhaltenen Code gegen Tokens. Dabei werden `access_type=offline` und PKCE (S256) verwendet; der Refresh-Token wird nur beim ersten Consent ausgestellt und in `.secrets/token.json` gespeichert. Danach erneuert die Bibliothek den Access-Token automatisch.
 
-`setup` sucht den Drive-Ordner `DJ Gewerbe` und die neueste `Ang-*`-Datei, trägt die IDs in `config.json` ein und prüft, dass alle vier APIs erreichbar sind.
+`setup` legt – falls noch nicht vorhanden – den exklusiven App-Ordner in Google Drive an (default: `Vermietungs-Anfragen`), speichert dessen ID in `config.json` unter `drive.appFolderId` und prüft den Zugriff. Der Ordner darf danach in der Drive-UI verschoben werden (z. B. unter `DJ Gewerbe`); ID und Zugriff der App bleiben erhalten. Bei Scope-Änderung `.secrets/token.json` löschen und `pnpm auth:oauth` erneut ausführen.
 
 ## 6. Hinweise und Fehlersuche
 
@@ -64,6 +64,6 @@ pnpm start template inspect
 | `redirect_uri_mismatch` | Die Weiterleitungs-URI im OAuth-Client muss exakt `http://localhost:3000/oauth2callback` sein. |
 | `insufficient_scope` | Scope fehlt im Consent-Screen oder im Token → `pnpm start auth` erneut ausführen und alle Berechtigungen bestätigen. |
 | `invalid_grant` / abgelaufener Token | `.secrets/token.json` löschen und `pnpm start auth` erneut ausführen. |
-| Drive-Ordner nicht gefunden | `GOOGLE_DRIVE_PATH` in `.env` prüfen; „Meine Ablage“ ist My Drive/root der API. `pnpm start setup` löst den Pfad pfadgenau auf und zeigt die Root-ID. |
+| Drive-App-Ordner nicht zugreifbar | `pnpm start setup` ausführen. Mit `drive.file` sieht die App nur selbst erstellte/freigegebene Dateien; der App-Ordner muss per `setup` angelegt oder explizit freigegeben sein. Nach Scope-Änderung Token löschen und neu autorisieren. |
 
 Kein Service-Konto verwenden: der Zugriff soll mit dem eigenen Google-Konto und Browser-Consent erfolgen.

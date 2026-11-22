@@ -8,8 +8,8 @@
     "alwaysConfirmSelection": true
   },
   "drive": {
-    "rootFolderName": "DJ Gewerbe",
-    "rootFolderId": null,
+    "appFolderId": null,
+    "appFolderName": "Vermietungs-Anfragen",
     "dateFolderFormat": "dd.MM.yyyy",
     "offerFilePrefix": "Ang",
     "templateNamePattern": "^Ang-",

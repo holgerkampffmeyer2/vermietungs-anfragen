@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "../src/config.js";
 import type { Drive } from "../src/google/drive.js";
 import { ensureDateFolder } from "../src/google/drive.js";
-import { ensureOfferFolder, mirrorPdfLocally, resolveDriveRoot } from "../src/google/folder.js";
+import { ensureOfferFolder, mirrorPdfLocally, resolveAppFolder } from "../src/google/folder.js";
 
 vi.mock("../src/google/drive.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/google/drive.js")>();
@@ -15,53 +15,47 @@ vi.mock("../src/google/drive.js", async (importOriginal) => {
 const dirs: string[] = [];
 
 afterEach(() => {
-  for (const dir of dirs.splice(0)) {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function config(): AppConfig {
+function config(localMirror?: string): AppConfig {
   return {
-    env: { GOOGLE_DRIVE_PATH: "G:\\Meine Ablage\\DJ Gewerbe" },
-    config: { drive: { dateFolderFormat: "dd.MM.yyyy" } }
+    config: { drive: { appFolderId: "root-id", appFolderName: "Vermietungs-Anfragen", dateFolderFormat: "dd.MM.yyyy" } },
+    paths: { localMirror }
   } as unknown as AppConfig;
 }
 
-function driveWithFolder(id = "root-id"): Drive {
+function driveWithFolder(id = "root-id", name = "Vermietungs-Anfragen"): Drive {
   return {
     files: {
-      list: vi.fn(async () => ({ data: { files: [{ id, name: "DJ Gewerbe" }] } }))
+      get: vi.fn(async () => ({ data: { id, name, trashed: false, mimeType: "application/vnd.google-apps.folder" } }))
     }
   } as unknown as Drive;
 }
 
 describe("drive-folder", () => {
-  it("löst den Root pfadgenau unter root auf", async () => {
+  it("löst den App-Ordner per ID auf", async () => {
     const drive = driveWithFolder();
-    const id = await resolveDriveRoot(drive, config());
-    expect(id).toBe("root-id");
-    expect(drive.files.list).toHaveBeenCalledWith(expect.objectContaining({
-      q: "mimeType='application/vnd.google-apps.folder' and name='DJ Gewerbe' and 'root' in parents and trashed=false"
-    }));
+    const folder = await resolveAppFolder(drive, config());
+    expect(folder).toEqual({ id: "root-id", name: "Vermietungs-Anfragen" });
+    expect(drive.files.get).toHaveBeenCalledWith({ fileId: "root-id", fields: "id,name,trashed,mimeType" });
   });
 
-  it("verwendet den formatierten Abholdatum-Ordner", async () => {
+  it("verwendet den formatierten Abholdatum-Ordner unter dem App-Ordner", async () => {
     const folder = await ensureOfferFolder(driveWithFolder(), config(), "05.12.2026");
     expect(ensureDateFolder).toHaveBeenCalledWith(expect.anything(), "root-id", "05.12.2026");
-    expect(folder.id).toBe("date-id");
-    expect(folder.path).toBe("G:/Meine Ablage/DJ Gewerbe/05.12.2026");
+    expect(folder).toMatchObject({ id: "date-id", name: "05.12.2026", path: "Vermietungs-Anfragen/05.12.2026" });
   });
 
-  it("spiegelt das PDF nur in einen erreichbaren lokalen Ordner", () => {
+  it("spiegelt das PDF nur in einen vorhandenen lokalen Spiegelordner", () => {
     const base = mkdtempSync(join(tmpdir(), "va-mirror-"));
     dirs.push(base);
-    const target = join(base, "DJ Gewerbe", "05.12.2026");
+    const target = join(base, "05.12.2026");
     mkdirSync(target, { recursive: true });
     const source = join(base, "A-261122-01.pdf");
     writeFileSync(source, "pdf");
 
-    const result = mirrorPdfLocally(`${target}`, source, "A-261122-01.pdf");
-    expect(result).toBe(join(target, "A-261122-01.pdf"));
-    expect(mirrorPdfLocally("G:/Meine Ablage/DJ Gewerbe/05.12.2026", source, "A.pdf")).toBeUndefined();
+    expect(mirrorPdfLocally(target, source, "A-261122-01.pdf")).toBe(join(target, "A-261122-01.pdf"));
+    expect(mirrorPdfLocally(join(base, "missing"), source, "A.pdf")).toBeUndefined();
   });
 });
