@@ -1,5 +1,10 @@
 import type { InquirySource } from "../domain.js";
 
+export interface ParsedPosition {
+  description: string;
+  grossCents: number;
+}
+
 export interface ParsedInquiry {
   source: InquirySource;
   sender: string;
@@ -12,6 +17,7 @@ export interface ParsedInquiry {
   technique: string;
   miettermin: string;
   notes?: string;
+  positions: ParsedPosition[];
 }
 
 export function stripHtml(html: string): string {
@@ -53,16 +59,58 @@ function field(lines: string[], labels: string[]): string | undefined {
     if (labels.includes(normalized)) {
       const colon = line.indexOf(":");
       const inline = colon >= 0 ? line.slice(colon + 1).trim() : "";
-      return inline || lines[index + 1]?.trim() || "";
+      if (inline) return inline;
+      for (let j = index + 1; j < lines.length; j++) {
+        const next = lines[j]?.trim() ?? "";
+        if (!next) continue;
+        const nextNorm = next.toLowerCase().replace(/:$/, "").trim();
+        const isLabel = Object.values(LABELS).some((ls) => ls.includes(nextNorm) || ls.some((l) => new RegExp(`^${l}\\s*:`, "i").test(next)));
+        if (isLabel) return "";
+        return collectBlock(lines, j);
+      }
+      return "";
     }
     for (const label of labels) {
       const match = new RegExp(`^${label}\\s*:\\s*(.+)$`, "i").exec(line);
-      if (match) {
-        return match[1]?.trim();
-      }
+      if (match) return match[1]?.trim();
     }
   }
   return undefined;
+}
+
+function collectBlock(lines: string[], start: number): string {
+  const out: string[] = [];
+  for (let j = start; j < lines.length; j++) {
+    const next = lines[j]?.trim() ?? "";
+    if (!next) { if (out.length) break; continue; }
+    const nextNorm = next.toLowerCase().replace(/:$/, "").trim();
+    const isLabel = Object.values(LABELS).some((ls) => ls.includes(nextNorm) || ls.some((l) => new RegExp(`^${l}\\s*:`, "i").test(next)));
+    if (isLabel) break;
+    out.push(next);
+  }
+  return out.join("\n");
+}
+
+function parseEuroCents(value: string): number | null {
+  const m = value.replace(/\s+/g, " ").match(/(\d{1,3}(?:[.\s]\d{3})*|\d+)(?:[.,](\d{1,2}))?/);
+  if (!m) return null;
+  const whole = Number((m[1] ?? "0").replace(/[.\s]/g, ""));
+  const frac = (m[2] ?? "").padEnd(2, "0").slice(0, 2);
+  if (!Number.isFinite(whole)) return null;
+  return whole * 100 + Number(frac || "0");
+}
+
+export function parseWishlistPositions(value: string | undefined): ParsedPosition[] {
+  if (!value) return [];
+  return value.split(/\n+/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
+    const m = line.match(/^(.+?)\s*\(ab\s*(\d+[\.,]?\d*)\s*€\s*\/\s*Tag\)$/i);
+    if (m) {
+      const grossCents = parseEuroCents(m[2] ?? "");
+      if (grossCents && grossCents > 0) return [{ description: m[1].trim(), grossCents }];
+    }
+    const cleaned = line.replace(/\s*\(ab\s+[^)]*\)\s*$/i, "").trim();
+    return cleaned ? [{ description: cleaned, grossCents: 0 }] : [];
+  });
 }
 
 export function parseWebsiteMail(body: string, sender: string, subject: string): ParsedInquiry {
@@ -72,14 +120,15 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
   const address = [street, get("houseNumber"), get("zip"), get("city")].filter(Boolean).join(" ");
   const wanted = get("technique") ?? "";
   const merklisteRaw = get("merkliste") ?? "";
-  const merkliste = merklisteRaw.replace(/\s*\(ab\s+[^)]*\)\s*$/i, "").trim();
+  const merklistePositions = parseWishlistPositions(merklisteRaw);
+  const merkliste = merklistePositions.map((p) => p.description).join(", ").trim();
   const recommendation = /empfehlung|beratung|brauchen|keine technik/i.test(wanted);
   const normalizedWanted = wanted.trim();
   const technique = recommendation && merkliste
-    ? merkliste
+    ? merklistePositions[0]?.description ?? merkliste
     : merkliste && !normalizedWanted
-      ? merkliste
-      : normalizedWanted || merkliste;
+      ? merklistePositions[0]?.description ?? merkliste
+      : normalizedWanted || merklistePositions[0]?.description || merkliste;
   return {
     source: "website",
     sender,
@@ -91,6 +140,7 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
     occasion: get("occasion"),
     technique,
     miettermin: get("miettermin") ?? "",
-    notes: get("notes")
+    notes: get("notes"),
+    positions: merklistePositions
   };
 }

@@ -104,24 +104,33 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   const returnTime = await ask("Rückgabuhrzeit", times.returnTime);
 
   const catalog = loadCatalog(config.paths.catalog);
-  const product = findProduct(catalog, technique);
-  const grossSuggestion = product ? centsToEuros(product.priceValue * 100) : "";
-  const grossText = await ask(`Mietpreis brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
-  const grossCents = eurosToCents(grossText);
-  if (grossCents === null || grossCents <= 0) {
-    throw new Error(`Ungültiger Mietpreis: ${grossText}`);
+  const parsedPositions = parsed.positions.length > 0
+    ? parsed.positions
+    : [{ description: technique, grossCents: 0 }];
+
+  const positionen = [];
+  for (const [index, pos] of parsedPositions.entries()) {
+    const desc = await ask(`Position ${index + 1} Beschreibung`, pos.description);
+    const product = findProduct(catalog, desc);
+    const suggestionCents = pos.grossCents > 0 ? pos.grossCents : product ? Math.round(product.priceValue * 100) : 0;
+    const grossSuggestion = suggestionCents > 0 ? centsToEuros(suggestionCents) : "";
+    const grossText = await ask(`Position ${index + 1} brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
+    const grossCents = eurosToCents(grossText);
+    if (grossCents === null || grossCents <= 0) {
+      throw new Error(`Ungültiger Mietpreis für Position ${index + 1}: ${grossText}`);
+    }
+    positionen.push({
+      description: `Mietgebühr ${desc}`,
+      quantity: 1,
+      unit: "pauschal",
+      vatBasisPoints: config.vatBasisPoints,
+      netCents: netFromGross(grossCents, config.vatBasisPoints),
+      grossCents,
+      priceInput: "gross" as const
+    });
   }
 
   const number = nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));
-  const positionen = [{
-    description: `Mietgebühr ${technique}`,
-    quantity: 1,
-    unit: "pauschal",
-    vatBasisPoints: config.vatBasisPoints,
-    netCents: netFromGross(grossCents, config.vatBasisPoints),
-    grossCents,
-    priceInput: "gross" as const
-  }];
   const data: OfferData = {
     fields: {
       ANGEBOTSNUMMER: number,

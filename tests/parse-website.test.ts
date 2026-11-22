@@ -25,6 +25,26 @@ describe("Website-Anfragen", () => {
     expect(parsed.occasion).toBe("Hochzeit");
     expect(parsed.technique).toBe("2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL)");
     expect(parsed.miettermin).toBe("2026-11-28");
+    expect(parsed.positions).toEqual([
+      { description: "2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL)", grossCents: 13000 }
+    ]);
+  });
+
+  it("liest Merkliste mit mehreren Positionen und Preisen", () => {
+    const multi = `<div>
+      <div><div style="font-weight:bold">Miettermin</div><div>2026-11-29</div></div>
+      <div><div style="font-weight:bold">Gewünschte Technik</div><div>Benötige eine Empfehlung</div></div>
+      <div><div style="font-weight:bold">Name</div><div>Test</div></div>
+      <div><div style="font-weight:bold">Email</div><div>t@example.com</div></div>
+      <div><div style="font-weight:bold">Merkliste</div><div>2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL) (ab 130€ &#x2F; Tag)<br>DJ-Paket (ab 200€ &#x2F; Tag)<br>4 Stück LED Par Lichter (ab 20€ &#x2F; Tag)</div></div>
+    </div>`;
+    const parsed = parseWebsiteMail(multi, "notify@web3forms.com", "Neue Anfrage");
+    expect(parsed.technique).toBe("2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL)");
+    expect(parsed.positions).toEqual([
+      { description: "2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL)", grossCents: 13000 },
+      { description: "DJ-Paket", grossCents: 20000 },
+      { description: "4 Stück LED Par Lichter", grossCents: 2000 }
+    ]);
   });
 
   it("rechnet ISO- und deutsche Miettermine auf Abholung/Rückgabe um", () => {
