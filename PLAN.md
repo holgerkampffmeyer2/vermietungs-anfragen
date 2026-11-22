@@ -223,5 +223,5 @@ Zusätzlich `pnpm test:templates`, `pnpm test`, `pnpm typecheck`, `pnpm lint` un
 - [x] `offer`: Review, State, Google Doc mit Datenblock (ohne PDF/Entwurf/Termine)
 - [x] `finalize`: Doc lesen, `[ber]` zurückschreiben, PDF, zwei Termine, Entwurf
 - [ ] Google-Cloud-Projekt und OAuth nach Anleitung abschließen
-- [ ] `confirm`, `storno`, `invoice`, `protocol`, `expire` implementieren
+- [x] `confirm`, `storno`, `invoice`, `protocol`, `expire` implementiert
 - [x] Dry-Run und Reallauf mit echter Mail und echtem Doc

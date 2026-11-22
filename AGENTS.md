@@ -31,7 +31,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 - [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (43 grün)
 - [x] Drive-Pfad aus `.env`, Datumsordner `dd.MM.yyyy`, stabile Ordner-ID im State, optionale lokale PDF-Spiegel
 - [ ] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`) abschließen
-- [ ] `confirm`, `storno`, `invoice`, `protocol`, `expire`
+- [x] `confirm`, `storno`, `invoice`, `protocol`, `expire`
 - [x] Dry-Run und Reallauf mit echter Mail und echtem Doc
 
 ## Befehle
