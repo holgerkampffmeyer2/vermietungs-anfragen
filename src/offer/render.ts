@@ -12,12 +12,10 @@ export function escapeHtml(value: string): string {
 }
 
 function positionRows(data: OfferData): string {
-  const { fields } = data;
-  const period = `Anmietung: ${fields.ABHOL_DATUM} ${fields.ABHOL_UHRZEIT} · Rückgabe: ${fields.RUECKGABE_DATUM} ${fields.RUECKGABE_UHRZEIT}`;
   const rows = data.positionen.map((position, index) => `
         <tr>
           <td class="pos-nr">${index + 1}.</td>
-          <td><strong>${escapeHtml(position.description)}</strong><span class="pos-detail">${escapeHtml(period)}</span></td>
+          <td><strong>${escapeHtml(position.description)}</strong></td>
           <td class="qty">${formatQuantity(position.quantity)}</td>
           <td class="unit">${escapeHtml(position.unit)}</td>
           <td class="vat">${formatVatPercent(position.vatBasisPoints)}</td>
@@ -29,7 +27,7 @@ function positionRows(data: OfferData): string {
   rows.push(`
         <tr>
           <td class="pos-nr">${rows.length + 1}.</td>
-          <td><strong>Kaution</strong><span class="pos-detail">Kaution, 0 % MwSt., Rückzahlung nach ordnungsgemäßer Rückgabe</span></td>
+          <td><strong>Kaution</strong><span class="pos-detail">0 % MwSt., Rückzahlung nach ordnungsgemäßer Rückgabe</span></td>
           <td class="qty">1,00</td>
           <td class="unit">pauschal</td>
           <td class="vat">0 %</td>

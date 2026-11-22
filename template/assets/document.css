@@ -46,7 +46,7 @@ body {
   width: 210mm;
   min-height: 297mm;
   margin: 12px auto;
-  padding: 12mm 14mm 10mm;
+  padding: 10mm 13mm 8mm;
   background: var(--bg);
   position: relative;
   display: flex;
@@ -203,19 +203,19 @@ p { margin: 0 0 1.5mm; }
 table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 3mm;
+  margin-bottom: 2mm;
   break-inside: avoid;
-  font-size: 8.5pt;
+  font-size: 8.2pt;
 }
 
 thead th {
   text-align: left;
-  font-size: 7pt;
+  font-size: 6.8pt;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   color: var(--text);
   background: color-mix(in srgb, var(--secondary) 35%, var(--surface));
-  padding: 2mm 2mm;
+  padding: 1.6mm 1.8mm;
   border-bottom: 1px solid var(--border);
 }
 
@@ -223,7 +223,7 @@ thead th:first-child { border-radius: var(--radius) 0 0 0; }
 thead th:last-child { border-radius: 0 var(--radius) 0 0; }
 
 tbody td {
-  padding: 2mm 2mm;
+  padding: 1.5mm 1.8mm;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
 }
@@ -246,9 +246,9 @@ tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-hover
 
 .totals {
   margin-left: auto;
-  width: 78mm;
+  width: 74mm;
   border-top: 1px solid var(--border);
-  padding-top: 2mm;
+  padding-top: 1.5mm;
   break-inside: avoid;
 }
 
@@ -256,7 +256,7 @@ tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-hover
   display: flex;
   justify-content: space-between;
   gap: 5mm;
-  padding: 0.5mm 0;
+  padding: 0.35mm 0;
   color: var(--muted);
   font-size: 8.5pt;
 }
