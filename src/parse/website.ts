@@ -21,6 +21,8 @@ export function stripHtml(html: string): string {
     .replace(/<\/(tr|div|p|table)>/gi, "\n")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec: string) => String.fromCodePoint(Number(dec)))
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -35,8 +37,12 @@ const LABELS: Record<string, string[]> = {
   email: ["email", "e-mail"],
   phone: ["telefonnummer", "telefon", "phone"],
   address: ["straße hausnummer plz stadt", "straße", "adresse"],
+  houseNumber: ["hausnummer"],
+  zip: ["plz", "postleitzahl"],
+  city: ["stadt", "ort"],
   occasion: ["anlass"],
   technique: ["gewünschte technik", "technik"],
+  merkliste: ["merkliste"],
   miettermin: ["miettermin"],
   notes: ["weitere informationen", "weitere infos"]
 };
@@ -62,7 +68,18 @@ function field(lines: string[], labels: string[]): string | undefined {
 export function parseWebsiteMail(body: string, sender: string, subject: string): ParsedInquiry {
   const lines = stripHtml(body).split("\n");
   const get = (key: keyof typeof LABELS) => field(lines, LABELS[key] ?? [])?.trim();
-  const address = get("address") ?? "";
+  const street = get("address") ?? "";
+  const address = [street, get("houseNumber"), get("zip"), get("city")].filter(Boolean).join(" ");
+  const wanted = get("technique") ?? "";
+  const merklisteRaw = get("merkliste") ?? "";
+  const merkliste = merklisteRaw.replace(/\s*\(ab\s+[^)]*\)\s*$/i, "").trim();
+  const recommendation = /empfehlung|beratung|brauchen|keine technik/i.test(wanted);
+  const normalizedWanted = wanted.trim();
+  const technique = recommendation && merkliste
+    ? merkliste
+    : merkliste && !normalizedWanted
+      ? merkliste
+      : normalizedWanted || merkliste;
   return {
     source: "website",
     sender,
@@ -72,7 +89,7 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
     phone: get("phone"),
     address,
     occasion: get("occasion"),
-    technique: get("technique") ?? "",
+    technique,
     miettermin: get("miettermin") ?? "",
     notes: get("notes")
   };

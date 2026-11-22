@@ -255,6 +255,7 @@ function priceCell(
 
 /** Erzeugt den Datenblock für ein neues Google Doc. */
 export function serializeDataBlock(data: OfferData, schema: TemplateMap): string {
+  applyDerivedFields(data.fields, data.positionen);
   const lines: string[] = [schema.blockStart, "", schema.sectionInput];
   for (const rule of schema.fields) {
     lines.push(`${rule.label}: ${data.fields[rule.key] ?? ""}`);
