@@ -66,6 +66,12 @@ function base64Url(value: string): string {
   return Buffer.from(value, "utf8").toString("base64url");
 }
 
+function encodeHeader(value: string): string {
+  return /[^\x20-\x7e]/.test(value)
+    ? `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`
+    : value;
+}
+
 export interface DraftInput {
   from: string;
   to: string;
@@ -80,7 +86,7 @@ export async function createDraftWithPdf(gmail: Gmail, input: DraftInput): Promi
   const lines = [
     `From: ${input.from}`,
     `To: ${input.to}`,
-    `Subject: ${input.subject}`,
+    `Subject: ${encodeHeader(input.subject)}`,
     "MIME-Version: 1.0",
     `Content-Type: multipart/mixed; boundary="${boundary}"`,
     "",
