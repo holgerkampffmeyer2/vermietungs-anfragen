@@ -190,10 +190,12 @@ p { margin: 0 0 1.5mm; }
 .meta-item { display: flex; flex-direction: column; gap: 0.5mm; }
 
 .meta-label {
+  display: block;
   font-size: 7pt;
   text-transform: uppercase;
   letter-spacing: 0.09em;
   color: var(--muted);
+  margin-bottom: 0.8mm;
 }
 
 .meta-value { font-size: 9.5pt; font-weight: 600; color: var(--text); }
