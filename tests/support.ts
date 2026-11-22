@@ -39,7 +39,6 @@ export function sampleData(): OfferData {
       RUECKGABE_DATUM: "06.12.2026",
       RUECKGABE_UHRZEIT: "12:00",
       ABHOLORT: "Magellanstraße 4, 70771 Leinfelden-Echterdingen",
-      RESERVIERUNG_BIS: "12.12.2026",
       KAUTION: "150,00 €"
     },
     positionen,

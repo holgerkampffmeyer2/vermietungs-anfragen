@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Platzhalter werden zur Laufzeit ersetzt. Werte müssen für HTML-Kontext escapet werden (insbesondere Kundenname und Adresse). {{POSITIONEN}} wird durch <tr>-Zeilen ersetzt. {{TECHNIK}} und {{BETREFF}} werden aus der ersten Positionsbeschreibung abgeleitet und nicht doppelt eingegeben. Uhrzeiten im Format 'HH:MM', Datum im Format 'TT.MM.JJJJ'.",
+  "_hinweis": "Platzhalter werden zur Laufzeit ersetzt. Werte müssen für HTML-Kontext escapet werden (insbesondere Kundenname und Adresse). {{POSITIONEN}} wird durch <tr>-Zeilen ersetzt. {{BETREFF}} wird aus der ersten Positionsbeschreibung abgeleitet. Uhrzeiten im Format 'HH:MM', Datum im Format 'TT.MM.JJJJ'.",
   "assets": {
     "logo": "assets/djhulk_logo.webp",
     "css": "assets/document.css",
@@ -18,7 +18,6 @@
         "{{BETREFF}}": "Aus der ersten Positionsbeschreibung abgeleitet, z. B. 'Angebot für LD Maui 28 G3'",
         "{{KUNDE_NAME}}": "Name des Mieters",
         "{{KUNDE_ADRESSE}}": "Straße, PLZ, Ort des Mieters",
-        "{{TECHNIK}}": "Aus der ersten Positionsbeschreibung abgeleitet, z. B. 'LD Maui 28 G3'",
         "{{ANGEBOTSNUMMER}}": "A-JJMMTT-NN",
         "{{DATUM}}": "Erstellungsdatum TT.MM.JJJJ",
         "{{ABHOL_DATUM}}": "Datum der Anmietung/Abholung TT.MM.JJJJ",
@@ -26,7 +25,6 @@
         "{{RUECKGABE_DATUM}}": "Datum der Rückgabe TT.MM.JJJJ",
         "{{RUECKGABE_UHRZEIT}}": "Uhrzeit der Rückgabe HH:MM",
         "{{ABHOLORT}}": "Abhol- und Rückgabeort",
-        "{{RESERVIERUNG_BIS}}": "Reservierungsende TT.MM.JJJJ (Standard 7 Tage vor Abholung)",
         "{{POSITIONEN}}": "HTML-<tr>-Zeilen der Angebotspositionen inkl. Kaution",
         "{{NETTO}}": "Nettobetrag formatiert mit €",
         "{{MWST_BETRAG}}": "Betrag der 19 % MwSt. formatiert mit €",

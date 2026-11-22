@@ -17,7 +17,6 @@
     { "key": "RUECKGABE_DATUM", "label": "Rückgabedatum", "token": "{{RUECKGABE_DATUM}}", "editable": true, "format": "date", "required": true },
     { "key": "RUECKGABE_UHRZEIT", "label": "Rückgabuhrzeit", "token": "{{RUECKGABE_UHRZEIT}}", "editable": true, "format": "time", "required": true },
     { "key": "ABHOLORT", "label": "Abholort", "token": "{{ABHOLORT}}", "editable": true, "format": "text", "required": true },
-    { "key": "RESERVIERUNG_BIS", "label": "Reserviert bis", "token": "{{RESERVIERUNG_BIS}}", "editable": true, "format": "date", "required": true },
     { "key": "KAUTION", "label": "Kaution", "token": "{{KAUTION}}", "editable": true, "format": "euro", "required": true }
   ],
   "positionsTable": {

@@ -40,7 +40,6 @@ export type OfferFieldKey =
   | "RUECKGABE_DATUM"
   | "RUECKGABE_UHRZEIT"
   | "ABHOLORT"
-  | "RESERVIERUNG_BIS"
   | "KAUTION";
 
 export type OfferFieldValues = Record<OfferFieldKey, string>;

@@ -63,7 +63,7 @@ export async function createBlockEvent(
 ): Promise<string> {
   return writeEvent(calendar, calendarId, eventId, {
     summary: title(config.blockTitleTemplate, data),
-    description: `Angebot ${data.fields.ANGEBOTSNUMMER} · reserviert bis ${data.fields.RESERVIERUNG_BIS}`,
+    description: `Angebot ${data.fields.ANGEBOTSNUMMER}`,
     start: { date: isoDate(data.fields.ABHOL_DATUM) },
     end: { date: isoDate(nextDay(data.fields.ABHOL_DATUM)) }
   });
