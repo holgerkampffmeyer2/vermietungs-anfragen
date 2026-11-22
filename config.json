@@ -2,13 +2,15 @@
   "gmail": {
     "user": "holger.kampffmeyer+dj@gmail.com",
     "websiteSubject": "Neue Anfrage von soundundlicht-stuttgart.de",
-    "kleinanzeigenSenders": ["@kleinanzeigen.de"],
+    "kleinanzeigenSenders": [
+      "@kleinanzeigen.de"
+    ],
     "timezone": "Europe/Berlin",
     "defaultLookbackDays": 7,
     "alwaysConfirmSelection": true
   },
   "drive": {
-    "appFolderId": null,
+    "appFolderId": "1RIp2UqUtqKGlZUQYgvQGNjz2-xX0h7r5",
     "appFolderName": "Vermietungs-Anfragen",
     "dateFolderFormat": "dd.MM.yyyy",
     "offerFilePrefix": "Ang",
@@ -29,14 +31,18 @@
     "defaultPickupTime": "17:00",
     "defaultReturnTime": "12:00",
     "returnNextDay": true,
-    "paymentMethods": ["bar", "paypalVorOrt", "ueberweisungVorab"],
+    "paymentMethods": [
+      "bar",
+      "paypalVorOrt",
+      "ueberweisungVorab"
+    ],
     "contractFormation": "bei Abholung vor Ort",
     "prepaymentIsAcceptance": false
   },
   "cancellation": {
     "freeHoursBeforePickup": 48,
     "lateFeeRate": 0.8,
-    "noShowRate": 1.0,
+    "noShowRate": 1,
     "chargeByInvoice": true,
     "acceptLowerDamageProof": true,
     "creditReletting": true
