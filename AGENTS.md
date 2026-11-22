@@ -16,7 +16,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 
 ## Erste Schritte für Agenten
 
-1. `PLAN.md` lesen – dort stehen alle getroffenen Entscheidungen.
+1. `docs/archive/PLAN.md` lesen – dort stehen die getroffenen Entscheidungen und der Umsetzungsstand.
 2. Diese Datei lesen.
 3. `git status --short` prüfen; nie fremde Änderungen überschreiben.
 4. Bei Template-Änderungen: `template/placeholders.json` immer mitziehen.
@@ -114,7 +114,7 @@ confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht
 
 | Datei | Zweck |
 | --- | --- |
-| `PLAN.md` | Source of truth für Entscheidungen und Umsetzungsreihenfolge |
+| `docs/archive/PLAN.md` | Archivierter Umsetzungsplan/Entscheidungen |
 | `config.json` | Nicht-geheime Einstellungen (Reservierung, Zeiten, Zahlung, Storno, IDs) |
 | `config/template-map.json` | Datenblock-Schema, `[ber]`-Regeln, berechnete Summen |
 | `.env.example` / `.env` | Vorlage / lokale Werte inkl. Bankdaten, `GOOGLE_DRIVE_PATH` und `DEFAULT_VAT_RATE`; `.env` gitignored |

@@ -161,5 +161,5 @@ Erwartung: Angebot/Mietvertrag 2 Seiten, Rechnung 1, Protokoll 1; Inhalte s/w, H
 ## Weitere Doku
 
 - [`AGENTS.md`](AGENTS.md) – Arbeitsregeln für Agenten
-- [`PLAN.md`](PLAN.md) – Entscheidungen und Umsetzungsstand
+- [`docs/archive/PLAN.md`](docs/archive/PLAN.md) – Entscheidungen und Umsetzungsstand
 - [`docs/oauth-setup.md`](docs/oauth-setup.md) – Google OAuth Setup
