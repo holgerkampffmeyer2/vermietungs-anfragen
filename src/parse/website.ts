@@ -42,19 +42,25 @@ const LABELS: Record<string, string[]> = {
   name: ["name", "vorname nachname"],
   email: ["email", "e-mail"],
   phone: ["telefonnummer", "telefon", "phone"],
-  address: ["straße hausnummer plz stadt", "straße", "adresse"],
-  houseNumber: ["hausnummer"],
-  zip: ["plz", "postleitzahl"],
-  city: ["stadt", "ort"],
-  occasion: ["anlass"],
-  music: ["musikwiedergabe"],
-  technique: ["gewünschte technik", "technik"],
-  merkliste: ["merkliste"],
-  miettermin: ["miettermin"],
-  notes: ["weitere informationen", "weitere infos"]
+  address: ["straße hausnummer plz stadt", "straße", "adresse", "street"],
+  houseNumber: ["hausnummer", "housenumber"],
+  zip: ["plz", "postleitzahl", "zip"],
+  city: ["stadt", "ort", "address city"],
+  occasion: ["anlass", "event type"],
+  music: ["musikwiedergabe", "music source"],
+  technique: ["gewünschte technik", "technik", "equipment"],
+  merkliste: ["merkliste", "merkliste items", "cart"],
+  miettermin: ["miettermin", "rental start"],
+  notes: ["weitere informationen", "weitere infos", "message"]
 };
 
+function isKnownLabel(line: string): boolean {
+  const nextNorm = line.toLowerCase().replace(/:$/, "").trim();
+  return Object.values(LABELS).some((ls) => ls.includes(nextNorm) || ls.some((l) => new RegExp(`^${l}\\s*:`, "i").test(line)));
+}
+
 function field(lines: string[], labels: string[]): string | undefined {
+  let emptyMatch = false;
   for (const [index, line] of lines.entries()) {
     const normalized = line.toLowerCase().replace(/:$/, "").trim();
     if (labels.includes(normalized)) {
@@ -64,19 +70,21 @@ function field(lines: string[], labels: string[]): string | undefined {
       for (let j = index + 1; j < lines.length; j++) {
         const next = lines[j]?.trim() ?? "";
         if (!next) continue;
-        const nextNorm = next.toLowerCase().replace(/:$/, "").trim();
-        const isLabel = Object.values(LABELS).some((ls) => ls.includes(nextNorm) || ls.some((l) => new RegExp(`^${l}\\s*:`, "i").test(next)));
-        if (isLabel) return "";
-        return collectBlock(lines, j);
+        if (isKnownLabel(next)) { emptyMatch = true; break; }
+        const block = collectBlock(lines, j);
+        if (block) return block;
+        emptyMatch = true;
+        break;
       }
-      return "";
+      if (!emptyMatch) emptyMatch = true;
+      continue;
     }
     for (const label of labels) {
       const match = new RegExp(`^${label}\\s*:\\s*(.+)$`, "i").exec(line);
       if (match) return match[1]?.trim();
     }
   }
-  return undefined;
+  return emptyMatch ? "" : undefined;
 }
 
 function collectBlock(lines: string[], start: number): string {
@@ -84,9 +92,7 @@ function collectBlock(lines: string[], start: number): string {
   for (let j = start; j < lines.length; j++) {
     const next = lines[j]?.trim() ?? "";
     if (!next) { if (out.length) break; continue; }
-    const nextNorm = next.toLowerCase().replace(/:$/, "").trim();
-    const isLabel = Object.values(LABELS).some((ls) => ls.includes(nextNorm) || ls.some((l) => new RegExp(`^${l}\\s*:`, "i").test(next)));
-    if (isLabel) break;
+    if (isKnownLabel(next)) break;
     out.push(next);
   }
   return out.join("\n");
@@ -132,6 +138,8 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
       ? merklistePositions[0]?.description ?? merkliste
       : normalizedWanted || merklistePositions[0]?.description || merkliste;
   const occasionParts = [get("occasion"), get("music") ? `Musikwiedergabe: ${get("music")}` : ""].filter(Boolean);
+  const notesRaw = get("notes") ?? "";
+  const notes = notesRaw.replace(/^Gewünschte Geräte aus der Merkliste:?[\s\S]*$/i, "").trim() || undefined;
   return {
     source: "website",
     sender,
@@ -143,7 +151,7 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
     occasion: occasionParts.join(" · ") || undefined,
     technique,
     miettermin: get("miettermin") ?? "",
-    notes: get("notes"),
+    notes,
     positions: merklistePositions
   };
 }
