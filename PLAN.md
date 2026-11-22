@@ -188,7 +188,7 @@ Rechnungspflicht bei Firmenkunden (§ 14 UStG) wird im Parser erkannt und als Hi
 ## 9. Offene Punkte
 
 - Exaktes Kleinanzeigen-Absenderpattern an echter Mail verifizieren.
-- Genaues Web3Forms-HTML anhand einer Fixture validieren.
+- [x] Web3Forms-HTML anhand echter anonymisierter Fixture validiert (`tests/fixtures/web3forms-tatjana-anonymized.html`, `tests/parse-website.test.ts`).
 - Bankverbindung einmalig lokal in `.env` pflegen.
 - Gerichtsstand Stuttgart und Reservierungsdauer 7 Tage sind Annahmen.
 

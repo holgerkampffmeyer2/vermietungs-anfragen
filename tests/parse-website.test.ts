@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { defaultTimes } from "../src/offer/times.js";
 import { parseWebsiteMail } from "../src/parse/website.js";
@@ -55,5 +56,21 @@ describe("Website-Anfragen", () => {
       returnTime: "12:00"
     });
     expect(defaultTimes("28.11.2026", "17:00", "12:00")?.returnDate).toBe("29.11.2026");
+  });
+
+  it("parst echte Web3Forms-Mail (anonymisierte Fixture) korrekt", () => {
+    const html = readFileSync("tests/fixtures/web3forms-tatjana-anonymized.html", "utf8");
+    const parsed = parseWebsiteMail(html, '"Sound & Licht Stuttgart Kontaktformular" <notify@web3forms.com>', "Neue Anfrage von soundundlicht-stuttgart.de");
+    expect(parsed.name).toBe("Max Mustermann");
+    expect(parsed.email).toBe("max.mustermann@example.com");
+    expect(parsed.phone).toBe("+491701234567");
+    expect(parsed.address).toBe("Musterstraße 4 12345 Musterstadt");
+    expect(parsed.occasion).toBe("Firmenfeier · Musikwiedergabe: DJ-Equipment");
+    expect(parsed.miettermin).toBe("2026-11-29");
+    expect(parsed.technique).toBe("2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL)");
+    expect(parsed.positions).toHaveLength(6);
+    expect(parsed.positions[0]).toEqual({ description: "2x ICOA Fullrange-Lautsprecher + 1x Bassreflex-PA-Subwoofer (Partypaket XL)", grossCents: 13000 });
+    expect(parsed.positions[5]).toEqual({ description: "Eurolite KLS Laser Bar", grossCents: 5000 });
+    expect(parsed.positions.some((p) => /web3forms|visitor ip|report spam/i.test(p.description))).toBe(false);
   });
 });

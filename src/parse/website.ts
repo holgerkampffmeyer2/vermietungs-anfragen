@@ -47,6 +47,7 @@ const LABELS: Record<string, string[]> = {
   zip: ["plz", "postleitzahl"],
   city: ["stadt", "ort"],
   occasion: ["anlass"],
+  music: ["musikwiedergabe"],
   technique: ["gewünschte technik", "technik"],
   merkliste: ["merkliste"],
   miettermin: ["miettermin"],
@@ -103,6 +104,7 @@ function parseEuroCents(value: string): number | null {
 export function parseWishlistPositions(value: string | undefined): ParsedPosition[] {
   if (!value) return [];
   return value.split(/\n+/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
+    if (/^gewünschte geräte|^visitor ip:|^don't want these emails|^manage notifications|^this e-mail was sent from|^powered by$|^web3forms$|^report spam|^https?:\/\//i.test(line)) return [];
     const m = line.match(/^(.+?)\s*\(ab\s*(\d+[\.,]?\d*)\s*€\s*\/\s*Tag\)$/i);
     if (m) {
       const grossCents = parseEuroCents(m[2] ?? "");
@@ -129,6 +131,7 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
     : merkliste && !normalizedWanted
       ? merklistePositions[0]?.description ?? merkliste
       : normalizedWanted || merklistePositions[0]?.description || merkliste;
+  const occasionParts = [get("occasion"), get("music") ? `Musikwiedergabe: ${get("music")}` : ""].filter(Boolean);
   return {
     source: "website",
     sender,
@@ -137,7 +140,7 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
     email: get("email") ?? sender.replace(/^.*<(.+)>$/, "$1"),
     phone: get("phone"),
     address,
-    occasion: get("occasion"),
+    occasion: occasionParts.join(" · ") || undefined,
     technique,
     miettermin: get("miettermin") ?? "",
     notes: get("notes"),
