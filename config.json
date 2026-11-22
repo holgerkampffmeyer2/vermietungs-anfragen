@@ -52,7 +52,6 @@
     "askForPrices": true,
     "catalogPriceIsSuggestion": true,
     "depositEur": 150,
-    "vatRate": 0.19,
     "depositVatRate": 0
   },
   "catalogPath": "/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json",

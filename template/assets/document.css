@@ -30,7 +30,7 @@
 
 * { box-sizing: border-box; }
 
-html { background: #02020a; }
+html { background: #ffffff; }
 
 body {
   margin: 0;
@@ -109,7 +109,7 @@ h1, h2, h3 {
 }
 
 h1 {
-  font-size: 22pt;
+  font-size: 18pt;
   line-height: 1.15;
   background: linear-gradient(135deg, #60a5fa, var(--accent));
   -webkit-background-clip: text;
@@ -396,7 +396,9 @@ ul.clean li::marker { color: var(--accent); }
 }
 
 .page--mono .brand img { filter: invert(1); }
-.page--mono .accent-bar { background: #111111; }
+.page--mono .accent-bar {
+  background: linear-gradient(90deg, #1e40af 0%, #2563eb 45%, #22c55e 100%);
+}
 
 .page--mono h1 {
   background: none;
@@ -420,7 +422,7 @@ ul.clean li::marker { color: var(--accent); }
 @page { size: A4; margin: 0; }
 
 @media print {
-  html, body { background: var(--bg); }
+  html, body { background: #ffffff; }
   .page { margin: 0; box-shadow: none; }
   a { text-decoration: none; }
 }

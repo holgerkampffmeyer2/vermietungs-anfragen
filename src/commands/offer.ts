@@ -1,0 +1,219 @@
+import { join } from "node:path";
+import type { CliArgs } from "../cli.js";
+import { isDryRun, optionString } from "../cli.js";
+import type { AppConfig } from "../config.js";
+import type { OfferData, OfferState } from "../domain.js";
+import { createOAuthClient } from "../google/auth.js";
+import { joinDrivePath } from "../google/drive-path.js";
+import { createDocFromHtml, driveClient } from "../google/drive.js";
+import { ensureOfferFolder } from "../google/folder.js";
+import { docsClient, insertTextAtStart } from "../google/docs.js";
+import { gmailClient, readMessage, searchInquiries } from "../google/gmail.js";
+import { findProduct, loadCatalog } from "../offer/catalog.js";
+import { serializeDataBlock } from "../offer/data.js";
+import { centsToEuros, eurosToCents, netFromGross, totalsFor } from "../offer/pricing.js";
+import { renderOfferHtml } from "../offer/render.js";
+import { defaultTimes } from "../offer/times.js";
+import { parseWebsiteMail } from "../parse/website.js";
+import { copyAssets, readTemplate, writeHtml } from "../pdf.js";
+import { ask, confirm } from "../prompt.js";
+import { markStep, nextOfferNumber, upsertOffer } from "../state.js";
+
+function germanDate(date: Date): string {
+  return [date.getDate(), date.getMonth() + 1, date.getFullYear()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(".");
+}
+
+function addDays(german: string, days: number): string {
+  const [day, month, year] = german.split(".").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return [date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCFullYear()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(".");
+}
+
+function gmailDate(german: string): string {
+  const [day, month, year] = german.split(".").map(Number);
+  return `${year}/${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
+}
+
+function buildQuery(args: CliArgs, config: AppConfig): string {
+  const parts: string[] = [];
+  const date = optionString(args, "date");
+  if (date) {
+    parts.push(`after:${gmailDate(date)}`, `before:${gmailDate(addDays(date, 1))}`);
+  }
+  const source = optionString(args, "source");
+  if (source === "website") {
+    parts.push(`subject:"${config.env.GMAIL_WEBSITE_SUBJECT}"`);
+  }
+  const query = optionString(args, "q");
+  if (query) {
+    parts.push(`"${query.replace(/"/g, "")}"`);
+  }
+  if (parts.length === 0) {
+    parts.push(`newer_than:${config.env.GMAIL_DEFAULT_LOOKBACK_DAYS}d`);
+  }
+  return parts.join(" ");
+}
+
+function fileName(value: string): string {
+  return value.replace(/[^a-zA-Z0-9äöüÄÖÜß.-]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+export async function commandOffer(args: CliArgs, config: AppConfig): Promise<void> {
+  const auth = createOAuthClient(config.paths.clientSecret);
+  const gmail = gmailClient(auth);
+  const hits = await searchInquiries(gmail, buildQuery(args, config));
+  if (hits.length === 0) {
+    console.log("Keine Anfragen gefunden.");
+    return;
+  }
+
+  hits.forEach((hit, index) => {
+    console.log(`${index + 1}. ${hit.date} | ${hit.subject} | ${hit.sender}`);
+  });
+  const byId = optionString(args, "id");
+  const selected = byId
+    ? hits.find((hit) => hit.id === byId)
+    : hits[Number(await ask("Treffer wählen (0 = Abbruch)", "1")) - 1];
+  if (!selected) {
+    console.log("Abgebrochen.");
+    return;
+  }
+
+  const mail = await readMessage(gmail, selected.id);
+  const parsed = parseWebsiteMail(mail.body, mail.sender, mail.subject);
+  console.log("\nGeparste Anfrage:", JSON.stringify(parsed, null, 2));
+
+  const name = await ask("Kundenname", parsed.name);
+  const email = await ask("E-Mail", parsed.email);
+  const address = await ask("Adresse", parsed.address);
+  const technique = await ask("Technik", parsed.technique);
+  const occasion = parsed.occasion ?? "";
+  const times = defaultTimes(parsed.miettermin, config.env.DEFAULT_PICKUP_TIME, config.env.DEFAULT_RETURN_TIME)
+    ?? defaultTimes(await ask("Miettermin (TT.MM.JJJJ)"), config.env.DEFAULT_PICKUP_TIME, config.env.DEFAULT_RETURN_TIME);
+  if (!times) {
+    throw new Error("Kein gültiger Miettermin angegeben");
+  }
+
+  const pickupDate = await ask("Abholdatum", times.pickupDate);
+  const pickupTime = await ask("Abholuhrzeit", times.pickupTime);
+  const returnDate = await ask("Rückgabedatum", times.returnDate);
+  const returnTime = await ask("Rückgabuhrzeit", times.returnTime);
+
+  const catalog = loadCatalog(config.paths.catalog);
+  const product = findProduct(catalog, technique);
+  const grossSuggestion = product ? centsToEuros(product.priceValue * 100) : "";
+  const grossText = await ask(`Mietpreis brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
+  const grossCents = eurosToCents(grossText);
+  if (grossCents === null || grossCents <= 0) {
+    throw new Error(`Ungültiger Mietpreis: ${grossText}`);
+  }
+
+  const number = nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));
+  const positionen = [{
+    description: `Mietgebühr ${technique}`,
+    quantity: 1,
+    unit: "pauschal",
+    vatBasisPoints: config.vatBasisPoints,
+    netCents: netFromGross(grossCents, config.vatBasisPoints),
+    grossCents,
+    priceInput: "gross" as const
+  }];
+  const data: OfferData = {
+    fields: {
+      ANGEBOTSNUMMER: number,
+      BETREFF: `Angebot für ${technique}`,
+      DATUM: germanDate(new Date()),
+      KUNDE_NAME: name,
+      KUNDE_ADRESSE: address,
+      TECHNIK: technique,
+      ANLASS: "",
+      ABHOL_DATUM: pickupDate,
+      ABHOL_UHRZEIT: pickupTime,
+      RUECKGABE_DATUM: returnDate,
+      RUECKGABE_UHRZEIT: returnTime,
+      ABHOLORT: "Magellanstraße 4, 70771 Leinfelden-Echterdingen",
+      RESERVIERUNG_BIS: addDays(pickupDate, config.env.RESERVATION_DAYS),
+      KAUTION: centsToEuros(config.env.DEFAULT_DEPOSIT_EUR * 100)
+    },
+    positionen,
+    totals: totalsFor(positionen, config.env.DEFAULT_DEPOSIT_EUR * 100)
+  };
+
+  const offer: OfferState = {
+    number,
+    gmailId: selected.id,
+    inquiry: {
+      gmailId: selected.id,
+      source: "website",
+      sender: mail.sender,
+      subject: mail.subject,
+      receivedAt: mail.date,
+      name,
+      email,
+      address,
+      occasion,
+      technique,
+      pickupDate,
+      pickupTime,
+      returnDate,
+      returnTime
+    },
+    positions: [{
+      description: positionen[0]?.description ?? technique,
+      quantity: 1,
+      unit: "pauschal",
+      vatRate: config.vatBasisPoints / 10_000,
+      unitPriceNet: positionen[0].netCents / 100
+    }],
+    status: "vorbereitet",
+    createdAt: new Date().toISOString(),
+    offerData: data,
+    dataBlock: serializeDataBlock(data, config.schema),
+    completedSteps: []
+  };
+
+  console.log("\nReview:", JSON.stringify({ number, name, address, pickupDate, pickupTime, returnDate, returnTime, totals: data.totals }, null, 2));
+  console.log("\nGeplante Schritte: Drive-Ordner, Google Doc mit Datenblock, State. Keine PDF, kein Entwurf, keine Termine.");
+  console.log("\nDatenblock:\n" + offer.dataBlock);
+
+  if (isDryRun(args)) {
+    console.log("\nDry-Run: es wurde nichts geschrieben.");
+    return;
+  }
+  if (!await confirm("Vorbereitung ausführen?")) {
+    console.log("Abgebrochen.");
+    return;
+  }
+
+  upsertOffer(config.paths.state, offer);
+  markStep(offer, "state");
+
+  const drive = driveClient(auth);
+  const folder = await ensureOfferFolder(drive, config, pickupDate);
+  offer.driveFolderId = folder.id;
+  offer.driveFolderPath = folder.path;
+  markStep(offer, "folder");
+  upsertOffer(config.paths.state, offer);
+
+  const html = renderOfferHtml(readTemplate(config.paths.template), data);
+  writeHtml(join(config.paths.output, `${number}.html`), html);
+  copyAssets(join(config.root, "template/assets"), config.paths.output);
+
+  const docName = `Ang-${fileName(name)}-${fileName(technique)}-${pickupDate}`;
+  offer.docId = await createDocFromHtml(drive, folder.id, docName, html);
+  markStep(offer, "doc");
+  upsertOffer(config.paths.state, offer);
+
+  const docs = docsClient(auth);
+  offer.docRevisionId = await insertTextAtStart(docs, offer.docId, offer.dataBlock ?? "");
+  markStep(offer, "dataBlock");
+  upsertOffer(config.paths.state, offer);
+
+  console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokal nicht gemountet)"}`);
+  console.log(`Bereit: https://docs.google.com/document/d/${offer.docId}/edit`);
+  console.log(`Datenblock oben ergänzen/korrigieren, dann: pnpm start finalize ${number}`);
+}

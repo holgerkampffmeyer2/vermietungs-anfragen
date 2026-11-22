@@ -1,0 +1,72 @@
+import { google } from "googleapis";
+import type { docs_v1 } from "googleapis";
+import type { GoogleAuth } from "./auth.js";
+
+type Docs = ReturnType<typeof google.docs>;
+
+interface DocParagraph {
+  text: string;
+  startIndex: number;
+  endIndex: number;
+}
+
+export function docsClient(auth: GoogleAuth): Docs {
+  return google.docs({ version: "v1", auth });
+}
+
+function paragraphs(document: docs_v1.Schema$Document): DocParagraph[] {
+  return (document.body?.content ?? [])
+    .filter((element) => element.paragraph)
+    .map((element) => ({
+      text: (element.paragraph?.elements ?? [])
+        .map((part) => part.textRun?.content ?? "")
+        .join(""),
+      startIndex: element.startIndex ?? 1,
+      endIndex: element.endIndex ?? 1
+    }));
+}
+
+export async function readDocument(docs: Docs, documentId: string): Promise<docs_v1.Schema$Document> {
+  const response = await docs.documents.get({ documentId });
+  return response.data;
+}
+
+export function documentText(document: docs_v1.Schema$Document): string {
+  return paragraphs(document).map((paragraph) => paragraph.text).join("");
+}
+
+export async function insertTextAtStart(docs: Docs, documentId: string, text: string): Promise<string | undefined> {
+  await docs.documents.batchUpdate({
+    documentId,
+    requestBody: { requests: [{ insertText: { location: { index: 1 }, text: `${text}\n` } }] }
+  });
+  return (await readDocument(docs, documentId)).revisionId ?? undefined;
+}
+
+/** Ersetzt ausschließlich den Datenblock; alle anderen Doc-Inhalte bleiben erhalten. */
+export async function replaceTextRange(
+  docs: Docs,
+  documentId: string,
+  startMarker: string,
+  endMarker: string,
+  text: string
+): Promise<string | undefined> {
+  const document = await readDocument(docs, documentId);
+  const all = paragraphs(document);
+  const start = all.find((paragraph) => paragraph.text.trim() === startMarker);
+  const end = all.find((paragraph) => paragraph.text.trim() === endMarker);
+  const requests: docs_v1.Schema$Request[] = [];
+  const insertAt = start?.startIndex ?? 1;
+
+  if (start && end && end.endIndex > start.startIndex) {
+    requests.push({
+      deleteContentRange: {
+        range: { startIndex: start.startIndex, endIndex: end.endIndex }
+      }
+    });
+  }
+  requests.push({ insertText: { location: { index: insertAt }, text: `${text}\n` } });
+
+  await docs.documents.batchUpdate({ documentId, requestBody: { requests } });
+  return (await readDocument(docs, documentId)).revisionId ?? undefined;
+}

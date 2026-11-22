@@ -12,10 +12,14 @@ coverage/
 state/
 
 # Logs und Editor-Artefakte
+.serena/
 *.log
 .DS_Store
 .vscode/
 .idea/
+
+# Generierte Dokumente (enthalten Kundendaten)
+output/
 
 # Test-Artefakte
 test-results/

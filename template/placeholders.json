@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Platzhalter werden zur Laufzeit ersetzt. Werte müssen für HTML-Kontext escapet werden (insbesondere Kundenname und Adresse). {{POSITIONEN}} wird durch <tr>-Zeilen ersetzt. Uhrzeiten im Format 'HH:MM', Datum im Format 'TT.MM.JJJJ'.",
+  "_hinweis": "Platzhalter werden zur Laufzeit ersetzt. Werte müssen für HTML-Kontext escapet werden (insbesondere Kundenname und Adresse). {{POSITIONEN}} wird durch <tr>-Zeilen ersetzt. {{TECHNIK}} und {{BETREFF}} werden aus der ersten Positionsbeschreibung abgeleitet und nicht doppelt eingegeben. Uhrzeiten im Format 'HH:MM', Datum im Format 'TT.MM.JJJJ'.",
   "assets": {
     "logo": "assets/djhulk_logo.webp",
     "css": "assets/document.css",
@@ -13,15 +13,14 @@
     "angebot-mietvertrag.html": {
       "datei": "./template/angebot-mietvertrag.html",
       "optional": false,
-      "beschreibung": "Angebot (farbig) + Mietvertrag (s/w via .page--mono), zwei A4-Seiten. Wird immer erzeugt.",
+      "beschreibung": "Angebot + Mietvertrag, beide s/w via .page--mono, zwei A4-Seiten. Wird immer erzeugt.",
       "tokens": {
-        "{{BETREFF}}": "Betreffzeile, z. B. 'Angebot für LD Maui 28 G3'",
+        "{{BETREFF}}": "Aus der ersten Positionsbeschreibung abgeleitet, z. B. 'Angebot für LD Maui 28 G3'",
         "{{KUNDE_NAME}}": "Name des Mieters",
         "{{KUNDE_ADRESSE}}": "Straße, PLZ, Ort des Mieters",
-        "{{TECHNIK}}": "Kurzbezeichnung der gemieteten Technik",
+        "{{TECHNIK}}": "Aus der ersten Positionsbeschreibung abgeleitet, z. B. 'LD Maui 28 G3'",
         "{{ANGEBOTSNUMMER}}": "A-JJMMTT-NN",
         "{{DATUM}}": "Erstellungsdatum TT.MM.JJJJ",
-        "{{ANLASS}}": "Anlass aus der Anfrage",
         "{{ABHOL_DATUM}}": "Datum der Anmietung/Abholung TT.MM.JJJJ",
         "{{ABHOL_UHRZEIT}}": "Uhrzeit der Abholung HH:MM",
         "{{RUECKGABE_DATUM}}": "Datum der Rückgabe TT.MM.JJJJ",
@@ -40,7 +39,7 @@
       "datei": "./template/rechnung.html",
       "optional": true,
       "nurAufAnfrage": true,
-      "beschreibung": "Rechnung oder Storno-Rechnung, farbig, eine A4-Seite. Nur auf expliziten Befehl.",
+      "beschreibung": "Rechnung oder Storno-Rechnung, s/w via .page--mono, eine A4-Seite. Nur auf expliziten Befehl.",
       "tokens": {
         "{{RECHNUNGSNUMMER}}": "Rechnungsnummer R-JJMMTT-NN",
         "{{RECHNUNGSTYP}}": "'Rechnung' oder 'Storno-Rechnung'",
@@ -50,7 +49,7 @@
         "{{ANGEBOTSNUMMER}}": "Zugehörige Angebotsnummer",
         "{{KUNDE_NAME}}": "Name des Mieters",
         "{{KUNDE_ADRESSE}}": "Straße, PLZ, Ort des Mieters",
-        "{{TECHNIK}}": "Kurzbezeichnung der gemieteten Technik",
+        "{{TECHNIK}}": "Aus der ersten Positionsbeschreibung abgeleitet",
         "{{POSITIONEN}}": "HTML-<tr>-Zeilen der berechneten Positionen",
         "{{NETTO}}": "Nettobetrag formatiert mit €",
         "{{MWST_BETRAG}}": "Betrag der 19 % MwSt. formatiert mit €",
@@ -70,7 +69,7 @@
       "tokens": {
         "{{ANGEBOTSNUMMER}}": "A-JJMMTT-NN",
         "{{KUNDE_NAME}}": "Name des Mieters",
-        "{{TECHNIK}}": "Kurzbezeichnung der gemieteten Technik",
+        "{{TECHNIK}}": "Aus der ersten Positionsbeschreibung abgeleitet",
         "{{ABHOL_DATUM}}": "Datum der Anmietung/Abholung TT.MM.JJJJ",
         "{{ABHOL_UHRZEIT}}": "Uhrzeit der Abholung HH:MM",
         "{{RUECKGABE_DATUM}}": "Datum der Rückgabe TT.MM.JJJJ",

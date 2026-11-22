@@ -27,7 +27,51 @@ export interface Position {
   unitPriceNet: number;
 }
 
+export type OfferFieldKey =
+  | "ANGEBOTSNUMMER"
+  | "BETREFF"
+  | "DATUM"
+  | "KUNDE_NAME"
+  | "KUNDE_ADRESSE"
+  | "TECHNIK"
+  | "ANLASS"
+  | "ABHOL_DATUM"
+  | "ABHOL_UHRZEIT"
+  | "RUECKGABE_DATUM"
+  | "RUECKGABE_UHRZEIT"
+  | "ABHOLORT"
+  | "RESERVIERUNG_BIS"
+  | "KAUTION";
+
+export type OfferFieldValues = Record<OfferFieldKey, string>;
+
+/** Alle Beträge in Cent, MwSt-Satz in Basispunkten (1900 = 19 %). */
+export interface PricedPosition {
+  description: string;
+  quantity: number;
+  unit: string;
+  vatBasisPoints: number;
+  netCents: number;
+  grossCents: number;
+  priceInput: "net" | "gross" | "both";
+}
+
+export interface OfferTotals {
+  nettoCents: number;
+  mwstCents: number;
+  bruttoCents: number;
+  gesamtCents: number;
+}
+
+/** Der einzige Datensatz, aus dem beide PDF-Seiten erzeugt werden. */
+export interface OfferData {
+  fields: OfferFieldValues;
+  positionen: PricedPosition[];
+  totals: OfferTotals;
+}
+
 export type OfferStatus =
+  | "vorbereitet"
   | "angebot"
   | "blockiert"
   | "bestätigt"
@@ -44,10 +88,18 @@ export interface OfferState {
   createdAt: string;
   reservedUntil?: string;
   docId?: string;
+  docRevisionId?: string;
+  driveFolderId?: string;
+  driveFolderPath?: string;
   pdfId?: string;
+  pdfLocalPath?: string;
   draftId?: string;
   calendarAllDayEventId?: string;
   calendarPickupReturnEventId?: string;
   invoiceNumber?: string;
   protocolPdfId?: string;
+  offerData?: OfferData;
+  dataBlock?: string;
+  completedSteps: string[];
+  finalizedAt?: string;
 }

@@ -2,15 +2,15 @@
 
 ## Projektübersicht
 
-Interaktives CLI (geplant) für Holger Kampffmeyer / Sound & Licht Stuttgart. Es findet Vermietungsanfragen in Gmail, erstellt daraus kontrolliert Angebot + Mietvertrag als PDF/Google Doc, legt Kalendereinträge an und bereitet Gmail-Entwürfe vor. Kein Scheduler, kein Versand ohne manuellen Trigger.
+Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: `offer` findet die Anfrage in Gmail und bereitet ein Google Doc mit Datenblock vor; `finalize` liest diesen Doc als Master, erzeugt das PDF, legt zwei Kalendertermine an und bereitet einen Gmail-Entwurf vor. Kein Scheduler, kein Versand ohne manuellen Trigger.
 
-**Wichtig:** Die Angebotsmail ist eine **Reservierung**. Der verbindliche Vertrag und die Zahlung von Miete + Kaution erfolgen **ausschließlich bei Abholung vor Ort**. Eine Überweisung vorab ist nur Vorauszahlung, nie Annahme.
+**Wichtig:** Die Angebotsmail ist eine **Reservierung**. Der verbindliche Vertrag und die Zahlung von Miete + Kaution erfolgen **ausschließlich bei Abholung vor Ort**. Eine Überweisung vorab ist nur Vorauszahlung, nie Annahme. Das Angebot ist unverbindlich.
 
 ## Environment
 
 - Workspace: `/mnt/c/work/vermietungs-anfragen` (= `C:\work\vermietungs-anfragen`).
 - Website: `/mnt/c/work/soundundlicht-stuttgart.de`; Katalog-Feed: `dist/marketplace.json`.
-- Google Drive: `G:\Meine Ablage\DJ Gewerbe` ist in WSL **nicht** als `/mnt/g` gemountet → immer Drive-API nutzen.
+- Google Drive: Mount `G:\Meine Ablage\DJ Gewerbe`, in `.env` als `GOOGLE_DRIVE_PATH="G:/Meine Ablage/DJ Gewerbe"`. In WSL meist nicht als `/mnt/g/…` erreichbar → Docs/PDFs via Drive-API, lokaler Datumsordner und PDF-Spiegel nur bei vorhandenem Mount. „Meine Ablage“ = My Drive/root, kein API-Ordner.
 - Node >= 22, pnpm 12, TypeScript 7, ESM (`"type": "module"`, `NodeNext`), Vitest, ESLint (Flat Config).
 - Playwright ist **nicht** hier installiert; PDF-Renderchecks nutzen das Playwright der Website via `createRequire("/mnt/c/work/soundundlicht-stuttgart.de/package.json")`.
 
@@ -25,13 +25,14 @@ Interaktives CLI (geplant) für Holger Kampffmeyer / Sound & Licht Stuttgart. Es
 ## Aktueller Stand
 
 - [x] Plan, Config/Env-Vorlagen, `.gitignore`, Git-Initialisierung
-- [x] Templates: `angebot-mietvertrag.html` (2 A4, Angebot farbig + Vertrag s/w), `rechnung.html` (1 A4, farbig), `uebergabeprotokoll.html` (1 A4, s/w)
+- [x] Templates: `angebot-mietvertrag.html` (2 A4), `rechnung.html` (1 A4), `uebergabeprotokoll.html` (1 A4) – Inhalte s/w, Header-Trennbalken mit kontrastreichem Farbverlauf
 - [x] `placeholders.json`, Token-Check, Vitest-Template-Test, ESLint, Typecheck
-- [x] PDF-Render geprüft: 2 / 1 / 1 Seiten, Vertragsseite s/w
-- [ ] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`)
-- [ ] CLI-Implementierung; `src/` enthält bisher nur `src/domain.ts`
-- [ ] Mail-Suche, Parser, Renderer, Google-APIs, Befehle
-- [ ] Dry-Run mit echter Mail
+- [x] PDF-Render geprüft: 2 / 1 / 1 Seiten, alle Seiten s/w
+- [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (43 grün)
+- [x] Drive-Pfad aus `.env`, Datumsordner `dd.MM.yyyy`, stabile Ordner-ID im State, optionale lokale PDF-Spiegel
+- [ ] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`) abschließen
+- [ ] `confirm`, `storno`, `invoice`, `protocol`, `expire`
+- [x] Dry-Run und Reallauf mit echter Mail und echtem Doc
 
 ## Befehle
 
@@ -43,25 +44,23 @@ pnpm test:templates   # Token-/Asset-Check
 pnpm test             # Vitest
 pnpm typecheck        # tsc --noEmit
 pnpm lint             # ESLint (JS/MJS; TS wird via typecheck geprüft)
+pnpm render <template> <values.json> <out.html> [out.pdf]   # Rendercheck
 ```
 
-In `package.json` definiert, aber noch **nicht implementiert** (`src/index.ts` fehlt):
+CLI (`pnpm start …`, zusätzlich als `pnpm offer` / `pnpm finalize` abgekürzt):
 
 ```text
-pnpm start auth
-pnpm start doctor
-pnpm start setup
+pnpm start auth                 # Hinweis auf pnpm auth:oauth
+pnpm start doctor               # Konfiguration/Tokens prüfen (read-only)
+pnpm start setup                # Drive-IDs anzeigen
 pnpm start inquiries [--date TT.MM.JJJJ] [--q "Begriff"] [--source website|kleinanzeigen|direct]
-pnpm start inspect <nr>
+pnpm start inspect <gmailId>    # Rohinhalt einer Mail
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
-pnpm start confirm <angebotsnummer>
-pnpm start storno <angebotsnummer> [--grund]
-pnpm start invoice <angebotsnummer> [--dry-run]
-pnpm start protocol <angebotsnummer>
+pnpm start finalize <angebotsnummer> [--dry-run]
 pnpm start status [<angebotsnummer>]
 pnpm start resume <angebotsnummer>
 pnpm start template inspect
-pnpm start expire
+confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht implementiert)
 ```
 
 ## Prozess (nach Implementierung)
@@ -69,11 +68,13 @@ pnpm start expire
 1. `inquiries --date …` oder `--q …` → nummerierte Trefferliste (rein lesend).
 2. `inspect <nr>` → Rohinhalt prüfen, besonders bei Kleinanzeigen.
 3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte.
-4. Erst nach Bestätigung: Dateien, zwei Kalendertermine, Gmail-Entwurf.
-5. `confirm <nr>` → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen.
-6. `storno <nr>` nur bei Absage → Storno-Rechnung (80 % / No-Show 100 %) + Entwurf.
-7. `invoice <nr>` nur auf ausdrücklichen Kundenwunsch.
-8. `protocol <nr>` bei Übergabe vor Ort.
+4. Erst nach Bestätigung: Google Doc mit Datenblock im Datumsordner; **keine PDF, kein Termin, kein Entwurf**.
+5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position.
+6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
+7. `confirm <nr>` → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen (Stub).
+8. `storno <nr>` nur bei Absage → Storno-Rechnung (80 % / No-Show 100 %) + Entwurf (Stub).
+9. `invoice <nr>` nur auf ausdrücklichen Kundenwunsch (Stub).
+10. `protocol <nr>` bei Übergabe vor Ort (Stub).
 
 ## Harte Regeln
 
@@ -85,10 +86,16 @@ pnpm start expire
 - Werte für HTML-Tokens escapen, besonders Kundenname und Adresse.
 - Uhrzeiten als `HH:MM`, Daten als `TT.MM.JJJJ`, Zeitzone `Europe/Berlin`.
 - `template/placeholders.json` und HTML-Templates synchron halten.
+- Der Google Doc-Datenblock ist Master; `finalize` schreibt ausschließlich `[ber]`-markierte Zellen zurück.
+- Jede Information wird nur einmal eingegeben; abgeleitete Werte (`TECHNIK`, `BETREFF`) entstehen aus der ersten Position.
+- Katalogpreis ist Brutto-Vorschlag; `DEFAULT_VAT_RATE` aus `.env` ist einzige MwSt-Quelle.
+- Docs API läuft über den vorhandenen `drive`-Scope; keine neuen Google-Scopes.
+- Neue Angebote liegen im Datumsordner `dd.MM.yyyy` (Abholdatum) unter dem aus `GOOGLE_DRIVE_PATH` gelösten Root; `finalize` verwendet die im State gespeicherte Ordner-ID, nicht das editierte Datum.
 
 ### Vorher fragen
 
 - Änderungen an Vertragsklauseln, Stornoregeln oder Zahlungsbedingungen.
+- Änderungen an Preisberechnung oder Datenblock-Schema (`config/template-map.json`).
 - Neue Dependencies.
 - Neue Google-APIs oder Scopes.
 - Separate Archiv-PDF oder Aufteilung in mehrere PDFs (aktuell bewusst nicht gewünscht).
@@ -109,12 +116,16 @@ pnpm start expire
 | --- | --- |
 | `PLAN.md` | Source of truth für Entscheidungen und Umsetzungsreihenfolge |
 | `config.json` | Nicht-geheime Einstellungen (Reservierung, Zeiten, Zahlung, Storno, IDs) |
-| `.env.example` / `.env` | Vorlage / lokale Werte inkl. Bankdaten; `.env` gitignored |
+| `config/template-map.json` | Datenblock-Schema, `[ber]`-Regeln, berechnete Summen |
+| `.env.example` / `.env` | Vorlage / lokale Werte inkl. Bankdaten, `GOOGLE_DRIVE_PATH` und `DEFAULT_VAT_RATE`; `.env` gitignored |
 | `pnpm-workspace.yaml` | `allowBuilds: esbuild: true` für pnpm 12 |
 | `template/*.html` | Dokumente; ⚠️ Tokens müssen zu `placeholders.json` passen |
 | `template/assets/document.css` | Design-Tokens, A4-Druck, `.page--mono` |
 | `template/placeholders.json` | Maschinenlesbare Token-Doku |
 | `src/domain.ts` | Geteilte Typen (`Inquiry`, `Position`, `OfferState`, …) |
+| `src/google/{drive-path,folder}.ts` | Pfad aus `.env`, Root-Auflösung, Datumsordner, lokale PDF-Spiegel |
+| `src/offer/{pricing,data,render}.ts` | Preisberechnung, Datenblock, HTML-Render aus einem Datensatz |
+| `src/commands/{offer,finalize}.ts` | Die zwei Phasen des Workflows |
 | `state/` | `counter.json`, `offers.json`, `prices.json` – gitignored |
 | `.secrets/` | OAuth-Client und Token – gitignored |
 
@@ -128,8 +139,9 @@ pnpm test:templates && pnpm test && pnpm typecheck && pnpm lint
 
 Zusätzlich bei Template-Änderungen: alle drei Templates mit Chromium rendern und prüfen:
 
-- `angebot-mietvertrag.html` → 2 Seiten, Seite 2 `page--mono`, 8 Klauseln, Unterschriftenblock
-- `rechnung.html` → 1 Seite, farbig
+- `angebot-mietvertrag.html` → 2 Seiten, beide `page--mono`, 8 Klauseln, Unterschriftenblock
+- `rechnung.html` → 1 Seite, s/w
 - `uebergabeprotokoll.html` → 1 Seite, s/w
+- alle Seiten: Header-Trennbalken mit sichtbarem Farbverlauf, Text unverändert s/w
 
 Nach reinen `.md`-Änderungen genügt `git status`. Keine Commits ohne explizite Anfrage; falls doch: Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).

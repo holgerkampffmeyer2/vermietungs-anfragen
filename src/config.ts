@@ -1,0 +1,83 @@
+import "dotenv/config";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { z } from "zod";
+import { parseDrivePath } from "./google/drive-path.js";
+import { rateFromEnv } from "./offer/pricing.js";
+import type { TemplateMap } from "./offer/data.js";
+
+const EnvSchema = z.object({
+  GOOGLE_CLIENT_SECRET_PATH: z.string().default("./.secrets/client_secret.json"),
+  GMAIL_USER: z.string().default("holger.kampffmeyer+dj@gmail.com"),
+  GMAIL_WEBSITE_SUBJECT: z.string().default("Neue Anfrage von soundundlicht-stuttgart.de"),
+  GMAIL_TIMEZONE: z.string().default("Europe/Berlin"),
+  GMAIL_DEFAULT_LOOKBACK_DAYS: z.coerce.number().default(7),
+  CALENDAR_ID: z.string().default("primary"),
+  DRIVE_ROOT_FOLDER_NAME: z.string().default("DJ Gewerbe"),
+  GOOGLE_DRIVE_PATH: z.string().default("G:/Meine Ablage/DJ Gewerbe"),
+  CATALOG_PATH: z.string().default("/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json"),
+  DEFAULT_DEPOSIT_EUR: z.coerce.number().default(150),
+  DEFAULT_VAT_RATE: z.string().default("0.19"),
+  RESERVATION_DAYS: z.coerce.number().default(7),
+  DEFAULT_PICKUP_TIME: z.string().default("17:00"),
+  DEFAULT_RETURN_TIME: z.string().default("12:00"),
+  COUNTER_PATH: z.string().default("./state/counter.json"),
+  OFFERS_STATE_PATH: z.string().default("./state/offers.json"),
+  TEMPLATE_MAP_PATH: z.string().default("./config/template-map.json"),
+  TEMPLATE_ANGEBOT_PATH: z.string().default("./template/angebot-mietvertrag.html"),
+  BANK_NAME: z.string().optional(),
+  BANK_IBAN: z.string().optional(),
+  BANK_BIC: z.string().optional()
+});
+
+const ConfigSchema = z.object({
+  drive: z.object({ rootFolderId: z.string().nullable().default(null), dateFolderFormat: z.string().default("dd.MM.yyyy") }),
+  calendar: z.object({
+    timezone: z.string().default("Europe/Berlin"),
+    blockTitleTemplate: z.string().default("Block {mieter} {technik}"),
+    pickupReturnTitleTemplate: z.string().default("Abholung/Rückgabe {mieter} {technik}"),
+    rentalTitleTemplate: z.string().default("Vermietung {mieter} {technik}"),
+    pickupReturnRentalTitleTemplate: z.string().default("Vermietung {mieter} {technik} (Abholung/Rückgabe)")
+  }),
+  booking: z.object({
+    reservationDays: z.number().default(7),
+    defaultPickupTime: z.string().default("17:00"),
+    defaultReturnTime: z.string().default("12:00")
+  }),
+  pricing: z.object({ depositEur: z.number().default(150), depositVatRate: z.number().default(0), askForPrices: z.boolean().default(true) }),
+  offerNumber: z.object({ format: z.string().default("A-{JJMMTT}-{NN}") })
+});
+
+export interface AppConfig {
+  root: string;
+  env: z.infer<typeof EnvSchema>;
+  config: z.infer<typeof ConfigSchema>;
+  schema: TemplateMap;
+  vatBasisPoints: number;
+  paths: Record<string, string>;
+}
+
+export function loadConfig(root = process.cwd()): AppConfig {
+  const env = EnvSchema.parse(process.env);
+  const raw = JSON.parse(readFileSync(resolve(root, "config.json"), "utf8")) as Record<string, unknown>;
+  const config = ConfigSchema.parse({
+    drive: raw.drive ?? {},
+    calendar: raw.calendar ?? {},
+    booking: raw.booking ?? {},
+    pricing: raw.pricing ?? {},
+    offerNumber: raw.offerNumber ?? {}
+  });
+  const schema = JSON.parse(readFileSync(resolve(root, env.TEMPLATE_MAP_PATH), "utf8")) as TemplateMap;
+  const drivePath = parseDrivePath(env.GOOGLE_DRIVE_PATH);
+  const paths = {
+    driveMount: drivePath.mount,
+    drivePath: drivePath.canonical,
+    state: resolve(root, env.OFFERS_STATE_PATH),
+    counter: resolve(root, env.COUNTER_PATH),
+    template: resolve(root, env.TEMPLATE_ANGEBOT_PATH),
+    catalog: resolve(root, env.CATALOG_PATH),
+    clientSecret: resolve(root, env.GOOGLE_CLIENT_SECRET_PATH),
+    output: resolve(root, "output")
+  };
+  return { root, env, config, schema, vatBasisPoints: rateFromEnv(env.DEFAULT_VAT_RATE), paths };
+}

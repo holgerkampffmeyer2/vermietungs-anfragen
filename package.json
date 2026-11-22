@@ -13,10 +13,12 @@
     "setup": "tsx src/index.ts setup",
     "inquiries": "tsx src/index.ts inquiries",
     "offer": "tsx src/index.ts offer",
+    "finalize": "tsx src/index.ts finalize",
     "confirm": "tsx src/index.ts confirm",
     "test:templates": "node scripts/check-templates.mjs",
     "test:google": "node scripts/google-check.mjs",
     "auth:oauth": "node scripts/google-auth.mjs",
+    "render": "node scripts/render-html.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run"

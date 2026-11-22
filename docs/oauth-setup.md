@@ -64,6 +64,6 @@ pnpm start template inspect
 | `redirect_uri_mismatch` | Die Weiterleitungs-URI im OAuth-Client muss exakt `http://localhost:3000/oauth2callback` sein. |
 | `insufficient_scope` | Scope fehlt im Consent-Screen oder im Token → `pnpm start auth` erneut ausführen und alle Berechtigungen bestätigen. |
 | `invalid_grant` / abgelaufener Token | `.secrets/token.json` löschen und `pnpm start auth` erneut ausführen. |
-| Drive-Ordner nicht gefunden | Name in `config.json` prüfen; Freigabe `G:` ist Drive for Desktop – die API sieht denselben Ordner unter „Meine Ablage/DJ Gewerbe“. |
+| Drive-Ordner nicht gefunden | `GOOGLE_DRIVE_PATH` in `.env` prüfen; „Meine Ablage“ ist My Drive/root der API. `pnpm start setup` löst den Pfad pfadgenau auf und zeigt die Root-ID. |
 
 Kein Service-Konto verwenden: der Zugriff soll mit dem eigenen Google-Konto und Browser-Consent erfolgen.

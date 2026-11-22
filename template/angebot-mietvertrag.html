@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="assets/document.css">
 </head>
 <body>
-  <main class="page">
+  <main class="page page--mono">
     <header class="brand-header">
       <div class="brand">
         <img src="assets/djhulk_logo.webp" alt="DJ Hulk Logo" width="80" height="80">
@@ -29,7 +29,7 @@
       <div>
         <span class="doc-tag">Angebot · Reservierung</span>
         <h1>{{BETREFF}}</h1>
-        <p class="lead">Sehr geehrte(r) {{KUNDE_NAME}}, anbei übersende ich Ihnen ein unverbindliches Angebot für {{TECHNIK}} – inklusive der Mietvertragsbedingungen.</p>
+        <p class="lead">Hallo {{KUNDE_NAME}}, anbei übersende ich Ihnen ein unverbindliches Angebot – inklusive der Mietvertragsbedingungen.</p>
       </div>
     </div>
 
@@ -38,10 +38,8 @@
         <div class="meta-item"><span class="meta-label">Angebotsnummer</span><span class="meta-value">{{ANGEBOTSNUMMER}}</span></div>
         <div class="meta-item"><span class="meta-label">Datum</span><span class="meta-value">{{DATUM}}</span></div>
         <div class="meta-item"><span class="meta-label">Kunde</span><span class="meta-value">{{KUNDE_NAME}}</span></div>
-        <div class="meta-item"><span class="meta-label">Anlass</span><span class="meta-value">{{ANLASS}}</span></div>
         <div class="meta-item"><span class="meta-label">Anmietung / Abholung</span><span class="meta-value">{{ABHOL_DATUM}} · {{ABHOL_UHRZEIT}} Uhr</span></div>
         <div class="meta-item"><span class="meta-label">Rückgabe</span><span class="meta-value">{{RUECKGABE_DATUM}} · {{RUECKGABE_UHRZEIT}} Uhr</span></div>
-        <div class="meta-item"><span class="meta-label">Technik</span><span class="meta-value">{{TECHNIK}}</span></div>
         <div class="meta-item"><span class="meta-label">Abhol- und Rückgabeort</span><span class="meta-value">{{ABHOLORT}}</span></div>
       </div>
     </section>

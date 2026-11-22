@@ -26,11 +26,16 @@ describe("Templates", () => {
     });
   }
 
-  it("Vertragsseite ist s/w und enthält acht Klauseln plus Unterschriften", () => {
-    const html = htmlFor("angebot-mietvertrag.html");
-    const contract = html.slice(html.indexOf('<main class="page page--mono">'));
+  it("alle Seiten aller Templates sind s/w und der Vertrag enthält acht Klauseln plus Unterschriften", () => {
+    for (const name of Object.keys(placeholders.templates)) {
+      const pages = [...htmlFor(name).matchAll(/<main class="([^"]*\bpage\b[^"]*)"/g)].map((m) => m[1]);
+      expect(pages.length).toBeGreaterThan(0);
+      expect(pages.every((classes) => classes.includes("page--mono"))).toBe(true);
+    }
 
-    expect(contract).toContain('class="page page--mono"');
+    const html = htmlFor("angebot-mietvertrag.html");
+    const contract = html.slice(html.lastIndexOf('<main class="page page--mono">'));
+
     expect(contract.match(/<li>/g)).toHaveLength(8);
     expect(contract).toContain('class="signatures"');
     expect(contract).toContain("{{ABHOL_DATUM}}");
@@ -41,11 +46,39 @@ describe("Templates", () => {
     expect(contract).toContain("80 %");
   });
 
-  it("Vertragsseite setzt die Textfarbe explizit auf dunkel", () => {
+  it("grüßt mit Hallo und zeigt Anlass/Technik nicht doppelt in der Angebots-Kachel", () => {
+    for (const name of Object.keys(placeholders.templates)) {
+      expect(htmlFor(name)).not.toContain("Sehr geehrte");
+    }
+    const offerHtml = htmlFor("angebot-mietvertrag.html");
+    const offerPage = offerHtml.slice(0, offerHtml.lastIndexOf("<main"));
+    expect(offerPage).toContain("Hallo {{KUNDE_NAME}}");
+    expect(offerPage).not.toContain('meta-label">Anlass');
+    expect(offerPage).not.toContain('meta-label">Technik');
+    expect(htmlFor("rechnung.html")).toContain("Hallo {{KUNDE_NAME}}");
+  });
+
+  it("verwendet die Reservierungssprache ohne Annahme-Vorkasse", () => {
+    const html = htmlFor("angebot-mietvertrag.html");
+    expect(html).toContain("Dieses Angebot ist unverbindlich");
+    expect(html).toContain("ausschließlich bei Abholung vor Ort");
+    expect(html).toContain("nicht als Annahme");
+    expect(html).not.toContain("Vorkasse gilt als Annahme");
+  });
+
+  it(".page--mono setzt die Textfarbe explizit auf dunkel", () => {
     const css = readFileSync(resolve(root, "template/assets/document.css"), "utf8");
     const rule = css.match(/\.page--mono\s*\{[\s\S]*?\}/)?.[0] ?? "";
     expect(rule).toMatch(/color:\s*var\(--text\)/);
     expect(rule).toMatch(/--text:\s*#111111/);
+  });
+
+  it(".page--mono behält den Farbverlauf im Trennbalken", () => {
+    const css = readFileSync(resolve(root, "template/assets/document.css"), "utf8");
+    const rule = css.match(/\.page--mono \.accent-bar\s*\{[\s\S]*?\}/)?.[0] ?? "";
+    expect(rule).toContain("linear-gradient");
+    expect(rule).toContain("#1e40af");
+    expect(rule).toContain("#22c55e");
   });
 
   it("Übergabeprotokoll ist einseitig und s/w", () => {

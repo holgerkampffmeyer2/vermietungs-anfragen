@@ -1,4 +1,36 @@
 {
-  "_hinweis": "Wird nach `pnpm start template inspect` mit den echten Platzhaltern der kopierten Google-Docs-Vorlage befüllt.",
-  "replacements": []
+  "_hinweis": "Schema für den maschinenlesbaren Datenblock im Angebots-Google-Doc. `label` ist die exakte Beschriftung im Doc, `token` der Platzhalter im HTML-Template. Nur Felder mit `editable: true` sind vom Menschen gepflegt; TECHNIK und BETREFF werden aus der ersten Position abgeleitet und nicht doppelt eingegeben. Berechnete Werte tragen `[ber]` und werden beim Finalize ausschließlich vom Tool aktualisiert.",
+  "blockStart": "DATEN (vom Tool gelesen)",
+  "blockEnd": "ENDE DATEN",
+  "previewHeading": "ANSICHT (nur lesen)",
+  "sectionInput": "== EINGABE – bitte prüfen/ergänzen ==",
+  "sectionPositions": "== POSITIONEN – Netto ODER Brutto eintragen ==",
+  "sectionCalculated": "== BERECHNET – [ber] nicht ändern ==",
+  "calculatedPrefix": "[ber]",
+  "fields": [
+    { "key": "ANGEBOTSNUMMER", "label": "Angebotsnummer", "token": "{{ANGEBOTSNUMMER}}", "editable": true, "format": "text", "required": true },
+    { "key": "DATUM", "label": "Datum", "token": "{{DATUM}}", "editable": true, "format": "date", "required": true },
+    { "key": "KUNDE_NAME", "label": "Kunde", "token": "{{KUNDE_NAME}}", "editable": true, "format": "text", "required": true },
+    { "key": "KUNDE_ADRESSE", "label": "Kunde Adresse", "token": "{{KUNDE_ADRESSE}}", "editable": true, "format": "text", "required": true },
+    { "key": "ABHOL_DATUM", "label": "Abholdatum", "token": "{{ABHOL_DATUM}}", "editable": true, "format": "date", "required": true },
+    { "key": "ABHOL_UHRZEIT", "label": "Abholuhrzeit", "token": "{{ABHOL_UHRZEIT}}", "editable": true, "format": "time", "required": true },
+    { "key": "RUECKGABE_DATUM", "label": "Rückgabedatum", "token": "{{RUECKGABE_DATUM}}", "editable": true, "format": "date", "required": true },
+    { "key": "RUECKGABE_UHRZEIT", "label": "Rückgabuhrzeit", "token": "{{RUECKGABE_UHRZEIT}}", "editable": true, "format": "time", "required": true },
+    { "key": "ABHOLORT", "label": "Abholort", "token": "{{ABHOLORT}}", "editable": true, "format": "text", "required": true },
+    { "key": "RESERVIERUNG_BIS", "label": "Reserviert bis", "token": "{{RESERVIERUNG_BIS}}", "editable": true, "format": "date", "required": true },
+    { "key": "KAUTION", "label": "Kaution", "token": "{{KAUTION}}", "editable": true, "format": "euro", "required": true }
+  ],
+  "positionsTable": {
+    "heading": "Positionen",
+    "columns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto"],
+    "inputColumns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto"],
+    "calculatedColumns": ["Netto", "Brutto"],
+    "emptyRowsAllowed": 3
+  },
+  "calculated": [
+    { "key": "NETTO", "label": "Netto", "token": "{{NETTO}}" },
+    { "key": "MWST_BETRAG", "label": "MwSt Betrag", "token": "{{MWST_BETRAG}}" },
+    { "key": "MIETPREIS_BRUTTO", "label": "Mietpreis brutto", "token": "{{MIETPREIS_BRUTTO}}" },
+    { "key": "GESAMTBETRAG", "label": "Bei Übergabe zu zahlen", "token": "{{GESAMTBETRAG}}" }
+  ]
 }
