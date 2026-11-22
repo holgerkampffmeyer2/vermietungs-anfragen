@@ -189,7 +189,7 @@ Rechnungspflicht bei Firmenkunden (§ 14 UStG) wird im Parser erkannt und als Hi
 
 - Exaktes Kleinanzeigen-Absenderpattern an echter Mail verifizieren.
 - [x] Web3Forms-HTML anhand echter anonymisierter Fixture validiert (`tests/fixtures/web3forms-tatjana-anonymized.html`, `tests/parse-website.test.ts`).
-- Bankverbindung einmalig lokal in `.env` pflegen.
+- [x] Bankverbindung lokal in `.env` gepflegt.
 - Gerichtsstand Stuttgart und Reservierungsdauer 7 Tage sind Annahmen.
 
 ## 10. Teststrategie
@@ -222,6 +222,6 @@ Zusätzlich `pnpm test:templates`, `pnpm test`, `pnpm typecheck`, `pnpm lint` un
 - [x] Mail-Suche, Website-Parser, Nummerierung, Katalogabgleich, Zeiten
 - [x] `offer`: Review, State, Google Doc mit Datenblock (ohne PDF/Entwurf/Termine)
 - [x] `finalize`: Doc lesen, `[ber]` zurückschreiben, PDF, zwei Termine, Entwurf
-- [ ] Google-Cloud-Projekt und OAuth nach Anleitung abschließen
+- [x] Google-Cloud-Projekt und OAuth nach Anleitung abgeschlossen
 - [x] `confirm`, `storno`, `invoice`, `protocol`, `expire` implementiert
 - [x] Dry-Run und Reallauf mit echter Mail und echtem Doc
