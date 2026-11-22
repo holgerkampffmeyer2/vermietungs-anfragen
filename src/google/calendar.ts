@@ -54,6 +54,10 @@ async function writeEvent(
   return response.data.id;
 }
 
+export async function patchEventSummary(calendar: Calendar, calendarId: string, eventId: string, summary: string): Promise<void> {
+  await calendar.events.patch({ calendarId, eventId, requestBody: { summary } });
+}
+
 export async function createBlockEvent(
   calendar: Calendar,
   calendarId: string,

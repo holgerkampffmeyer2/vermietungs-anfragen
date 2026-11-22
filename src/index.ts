@@ -2,8 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { CliArgs } from "./cli.js";
 import { optionString, parseArgs } from "./cli.js";
+import { commandConfirm } from "./commands/confirm.js";
+import { commandExpire } from "./commands/expire.js";
 import { commandFinalize } from "./commands/finalize.js";
+import { commandInvoice } from "./commands/invoice.js";
 import { commandOffer } from "./commands/offer.js";
+import { commandProtocol } from "./commands/protocol.js";
+import { commandStorno } from "./commands/storno.js";
 import { loadConfig } from "./config.js";
 import { createOAuthClient } from "./google/auth.js";
 import { parseDrivePath } from "./google/drive-path.js";
@@ -24,7 +29,11 @@ const help = `Verfügbare Befehle:
   status [<angebotsnummer>]               Status anzeigen
   resume <angebotsnummer>                 Fehlende Schritte anzeigen
   template inspect                        Tokens und Datenblock-Schema anzeigen
-  confirm | storno | invoice | protocol | expire   (vorbereitet)
+  confirm <nr> [--dry-run]                Termine auf Vermietung umbenennen
+  storno <nr> [--grund ...] [--dry-run]   Storno-Rechnung + Entwurf
+  invoice <nr> [--dry-run]                Rechnung nur auf Anfrage
+  protocol <nr> [--dry-run]               Übergabeprotokoll erzeugen
+  expire                                  abgelaufene Reservierungen anzeigen
 `;
 
 function commandDoctor(config: ReturnType<typeof loadConfig>): void {
@@ -121,11 +130,19 @@ async function main(): Promise<void> {
       console.log("OAuth-Consent: pnpm auth:oauth");
       break;
     case "confirm":
+      await commandConfirm(args, config);
+      break;
     case "storno":
+      await commandStorno(args, config);
+      break;
     case "invoice":
+      await commandInvoice(args, config);
+      break;
     case "protocol":
+      await commandProtocol(args, config);
+      break;
     case "expire":
-      console.log(`${args.command} ist vorbereitet, aber in diesem Schritt noch nicht implementiert.`);
+      await commandExpire(args, config);
       break;
     default:
       console.log(`Unbekannter Befehl: ${args.command}\n\n${help}`);

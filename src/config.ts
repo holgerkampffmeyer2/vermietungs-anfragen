@@ -44,6 +44,12 @@ const ConfigSchema = z.object({
     defaultPickupTime: z.string().default("17:00"),
     defaultReturnTime: z.string().default("12:00")
   }),
+  cancellation: z.object({
+    freeHoursBeforePickup: z.number().default(48),
+    lateFeeRate: z.number().default(0.8),
+    noShowRate: z.number().default(1),
+    chargeByInvoice: z.boolean().default(true)
+  }),
   pricing: z.object({ depositEur: z.number().default(150), depositVatRate: z.number().default(0), askForPrices: z.boolean().default(true) }),
   offerNumber: z.object({ format: z.string().default("A-{JJMMTT}-{NN}") })
 });
@@ -64,6 +70,7 @@ export function loadConfig(root = process.cwd()): AppConfig {
     drive: raw.drive ?? {},
     calendar: raw.calendar ?? {},
     booking: raw.booking ?? {},
+    cancellation: raw.cancellation ?? {},
     pricing: raw.pricing ?? {},
     offerNumber: raw.offerNumber ?? {}
   });
