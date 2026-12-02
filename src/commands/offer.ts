@@ -18,6 +18,7 @@ import { parseWebsiteMail } from "../parse/website.js";
 import { copyAssets, readTemplate, writeHtml } from "../pdf.js";
 import { ask, confirm } from "../prompt.js";
 import { markStep, nextOfferNumber, upsertOffer } from "../state.js";
+import { Step } from "../steps.js";
 
 function germanDate(date: Date): string {
   return [date.getDate(), date.getMonth() + 1, date.getFullYear()]
@@ -198,13 +199,13 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   }
 
   upsertOffer(config.paths.state, offer);
-  markStep(offer, "state");
+  markStep(offer, Step.STATE);
 
   const drive = driveClient(auth);
   const folder = await ensureOfferFolder(drive, config, pickupDate);
   offer.driveFolderId = folder.id;
   offer.driveFolderPath = folder.path;
-  markStep(offer, "folder");
+  markStep(offer, Step.FOLDER);
   upsertOffer(config.paths.state, offer);
 
   const html = renderOfferHtml(readTemplate(config.paths.template), data);
@@ -213,12 +214,12 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
 
   const docName = `Ang-${fileName(name)}-${fileName(technique)}-${pickupDate}`;
   offer.docId = await createDocFromHtml(drive, folder.id, docName, html);
-  markStep(offer, "doc");
+  markStep(offer, Step.DOC);
   upsertOffer(config.paths.state, offer);
 
   const docs = docsClient(auth);
   offer.docRevisionId = await insertTextAtStart(docs, offer.docId, offer.dataBlock ?? "");
-  markStep(offer, "dataBlock");
+  markStep(offer, Step.DATA_BLOCK);
   upsertOffer(config.paths.state, offer);
 
   console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokaler Spiegel deaktiviert)"}`);

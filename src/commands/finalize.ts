@@ -14,6 +14,7 @@ import { renderOfferHtml } from "../offer/render.js";
 import { copyAssets, readTemplate, renderPdf, writeHtml } from "../pdf.js";
 import { confirm } from "../prompt.js";
 import { loadOffers, markStep, upsertOffer } from "../state.js";
+import { Step } from "../steps.js";
 
 function describeChanges(previous: OfferData | undefined, next: OfferData): string[] {
   if (!previous) {
@@ -76,7 +77,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
 
   offer.offerData = data;
   offer.dataBlock = serializeDataBlock(data, config.schema);
-  markStep(offer, "docData");
+  markStep(offer, Step.DOC_DATA);
   upsertOffer(config.paths.state, offer);
 
   const rawBlock = extractDataBlock(text, config.schema);
@@ -89,7 +90,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
       config.schema.blockEnd,
       updatedBlock
     );
-    markStep(offer, "docWriteBack");
+    markStep(offer, Step.DOC_WRITE_BACK);
     upsertOffer(config.paths.state, offer);
   }
 
@@ -98,7 +99,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   writeHtml(htmlPath, renderOfferHtml(readTemplate(config.paths.template), data));
   copyAssets(join(config.root, "template/assets"), config.paths.output);
   const pdf = await renderPdf(htmlPath, pdfPath);
-  markStep(offer, "pdf");
+  markStep(offer, Step.PDF);
   upsertOffer(config.paths.state, offer);
 
   const drive = driveClient(auth);
@@ -109,7 +110,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   offer.driveFolderPath = folder.path;
   offer.pdfId = await uploadPdf(drive, folder.id, `${number}.pdf`, pdf);
   offer.pdfLocalPath = mirrorPdfLocally(folder.localPath, pdfPath, `${number}.pdf`) ?? undefined;
-  markStep(offer, "pdfUpload");
+  markStep(offer, Step.PDF_UPLOAD);
   upsertOffer(config.paths.state, offer);
 
   const calendar = calendarClient(auth);
@@ -122,13 +123,13 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   offer.calendarAllDayEventId = await createBlockEvent(
     calendar, calendarId, calendarConfig, data, offer.calendarAllDayEventId
   );
-  markStep(offer, "calendarBlock");
+  markStep(offer, Step.CALENDAR_BLOCK);
   upsertOffer(config.paths.state, offer);
 
   offer.calendarPickupReturnEventId = await createPickupReturnEvent(
     calendar, calendarId, calendarConfig, data, offer.calendarPickupReturnEventId
   );
-  markStep(offer, "calendarPickupReturn");
+  markStep(offer, Step.CALENDAR_PICKUP_RETURN);
   upsertOffer(config.paths.state, offer);
 
   const gmail = gmailClient(auth);
@@ -150,7 +151,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
     attachmentName: `${number}.pdf`,
     attachment: pdf
   });
-  markStep(offer, "draft");
+  markStep(offer, Step.DRAFT);
 
   offer.status = "angebot";
   offer.finalizedAt = new Date().toISOString();

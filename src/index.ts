@@ -130,8 +130,8 @@ async function main(): Promise<void> {
       if (!offer) {
         throw new Error(`Angebot ${number ?? "?"} nicht gefunden`);
       }
-      const all = ["state", "folder", "doc", "dataBlock", "docData", "docWriteBack", "pdf", "pdfUpload", "calendarBlock", "calendarPickupReturn", "draft"];
-      console.log(offer.status === "angebot" ? "Bereits finalisiert." : `Fehlend: ${all.filter((step) => !offer.completedSteps.includes(step)).join(", ") || "keine"}`);
+      const { STEP_ORDER } = await import("./steps.js");
+      console.log(offer.status === "angebot" ? "Bereits finalisiert." : `Fehlend: ${STEP_ORDER.filter((step) => !offer.completedSteps.includes(step)).join(", ") || "keine"}`);
       break;
     }
     case "template": {
