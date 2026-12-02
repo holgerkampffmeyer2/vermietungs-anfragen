@@ -44,20 +44,42 @@ pnpm start template inspect
 | `config.json` | nicht-geheime Einstellungen |
 | `config/template-map.json` | Datenblock-Schema, `[ber]`-Regeln, Summen |
 | `template/*.html` | Angebots-, Rechnungs-, Übergabeprotokoll-Template |
+| `template/placeholders.json` | Maschinenlesbare Token-Doku; synchron zu den HTML-Templates halten |
 | `state/` | `counter.json`, `offers.json` – **gitignored** |
 | `.secrets/` | OAuth-Client/Token – **gitignored** |
+
+## Projektstruktur
+
+```text
+src/
+├── index.ts                 Command-Dispatcher
+├── cli.ts / config.ts / state.ts / prompt.ts / pdf.ts
+├── google/
+│   ├── auth.ts / gmail.ts / drive.ts / docs.ts / calendar.ts
+│   └── folder.ts            Datumsordner im App-Ordner, lokaler PDF-Spiegel
+├── parse/website.ts         Web3Forms-Anfragen parsen
+├── offer/
+│   ├── catalog.ts / times.ts / pricing.ts
+│   ├── data.ts              Datenblock lesen/schreiben, `[ber]`-Regeln
+│   └── render.ts            HTML aus einem Datensatz rendern
+└── commands/
+    ├── offer.ts / finalize.ts
+    └── confirm.ts / storno.ts / invoice.ts / protocol.ts / expire.ts
+```
+
+Assets werden nach `output/assets/` kopiert; die HTML-Templates referenzieren `assets/document.css`.
 
 ## Workflow
 
 ### 1. Anfrage finden
 
 ```bash
-pnpm start inquiries --date 22.11.2026
+pnpm start inquiries                 # letzte 7 Tage (GMAIL_DEFAULT_LOOKBACK_DAYS)
 pnpm start inquiries --q "Kampffmeyer"
 pnpm start inspect <gmailId>
 ```
 
-Die Suche ist rein lesend: Mails werden nicht als gelesen markiert, verschoben oder gelöscht.
+`inquiries` filtert über `--q`; Datum (`--date`), Quelle (`--source`) und Gmail-ID (`--id`) stehen bei `offer` zur Verfügung. Die Suche ist rein lesend: Mails werden nicht als gelesen markiert, verschoben oder gelöscht.
 
 ### 2. Angebot vorbereiten (`offer`)
 
@@ -111,25 +133,48 @@ pnpm start status <angebotsnummer>
 pnpm start resume <angebotsnummer>
 ```
 
-`state/offers.json` enthält den Fortschritt (`completedSteps`), damit Teilfehler fortgesetzt werden können.
+`state/offers.json` enthält den Fortschritt (`completedSteps`). `resume` ist read-only und zeigt nur, welche Schritte fehlen. Ein erneutes `finalize` legt PDF und Entwurf neu an; es aktualisiert keine vorhandenen Duplikate.
+
+### 6. Zusage, Storno, Rechnung, Protokoll
+
+```bash
+pnpm start confirm <angebotsnummer> [--dry-run]   # Termine auf "Vermietung …" umbenennen
+pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
+pnpm start invoice <angebotsnummer> [--dry-run]   # nur auf ausdrücklichen Kundenwunsch
+pnpm start protocol <angebotsnummer> [--dry-run]  # Übergabeprotokoll bei Abholung
+pnpm start expire                                  # abgelaufene Reservierungen anzeigen
+```
+
+- `confirm` benennt beide Kalendertermine um und setzt den Status auf `bestätigt`.
+- `storno` erzeugt bei Absage eine Storno-Rechnung (0 % kostenfrei, 80 % spät, 100 % No-Show) und einen Entwurf.
+- `invoice` erzeugt eine normale Rechnung mit den Bankdaten aus `.env`.
+- `protocol` erzeugt das Übergabeprotokoll und lädt es in den Datumsordner.
+- `expire` ist read-only und listet Reservierungen, deren Reservierungsfenster abgelaufen ist.
+
+Alle schreibenden Befehle fragen vorher nach Bestätigung; `--dry-run` schreibt nichts.
 
 ## Befehle
 
 ```text
 pnpm start auth                 # Hinweis auf pnpm auth:oauth
 pnpm auth:oauth                 # Browser-OAuth, Token lokal speichern
-pnpm start doctor               # Konfiguration/Tokens prüfen
+pnpm start doctor               # Konfiguration/Tokens prüfen (read-only)
 pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
-pnpm start inquiries [--date TT.MM.JJJJ] [--q ...] [--source website|kleinanzeigen|direct]
+pnpm start inquiries [--q ...]  # letzte 7 Tage, rein lesend
 pnpm start inspect <gmailId>
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
 pnpm start finalize <angebotsnummer> [--dry-run]
+pnpm start confirm <angebotsnummer> [--dry-run]
+pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
+pnpm start invoice <angebotsnummer> [--dry-run]
+pnpm start protocol <angebotsnummer> [--dry-run]
+pnpm start expire
 pnpm start status [<angebotsnummer>]
 pnpm start resume <angebotsnummer>
 pnpm start template inspect
 ```
 
-Vorbereitet, noch nicht implementiert: `confirm`, `storno`, `invoice`, `protocol`, `expire`.
+Alle Lifecycle-Befehle sind implementiert. `expire`, `status`, `resume`, `doctor` und `inquiries` sind read-only.
 
 ## Entwicklung / Checks
 
@@ -153,10 +198,11 @@ Erwartung: Angebot/Mietvertrag 2 Seiten, Rechnung 1, Protokoll 1; Inhalte s/w, H
 ## Sicherheit / Regeln
 
 - Keine Secrets committen: `.env`, `.secrets/`, `state/`, `output/` sind gitignored.
-- Keine Mail automatisch senden; nur `drafts.create`.
+- Keine Mail automatisch senden; nur Entwürfe (`drafts.create` / `drafts.update`).
 - Jede schreibende Aktion vor Ausführung anzeigen/bestätigen; `--dry-run` für sichere Vorschau.
 - Keine neuen Google-Scopes ohne explizite Entscheidung.
 - `rg` ist auf dieser Maschine nicht installiert; Suche über Serena/Grep-Tool.
+- Remote: <https://github.com/holgerkampffmeyer2/vermietungs-anfragen> (Branch `master`).
 
 ## Weitere Doku
 

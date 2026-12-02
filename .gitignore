@@ -11,12 +11,22 @@ coverage/
 .secrets/
 state/
 
+# pnpm
+.pnpm-store/
+pnpm-debug.log*
+
 # Logs und Editor-Artefakte
 .serena/
 *.log
 .DS_Store
 .vscode/
 .idea/
+.cache/
+
+# Temporäre Dateien
+.tmp-*
+*.tmp
+*.bak
 
 # Generierte Dokumente (enthalten Kundendaten)
 output/

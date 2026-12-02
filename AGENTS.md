@@ -13,6 +13,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 - Google Drive: App arbeitet mit `drive.file`-Scope nur im exklusiven App-Ordner (`config.json: drive.appFolderId`, angelegt via `pnpm start setup`). Datumsordner/Dateien werden unterhalb dieses Ordners erstellt. Optionaler lokaler PDF-Spiegel über `LOCAL_MIRROR_PATH`; Standard ist nur `output/`.
 - Node >= 22, pnpm 12, TypeScript 7, ESM (`"type": "module"`, `NodeNext`), Vitest, ESLint (Flat Config).
 - Playwright ist **nicht** hier installiert; PDF-Renderchecks nutzen das Playwright der Website via `createRequire("/mnt/c/work/soundundlicht-stuttgart.de/package.json")`.
+- Git-Remote: <https://github.com/holgerkampffmeyer2/vermietungs-anfragen> (privates Repo, Branch `master`, Push via `gh`/HTTPS).
 
 ## Erste Schritte für Agenten
 
@@ -28,11 +29,12 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 - [x] Templates: `angebot-mietvertrag.html` (2 A4), `rechnung.html` (1 A4), `uebergabeprotokoll.html` (1 A4) – Inhalte s/w, Header-Trennbalken mit kontrastreichem Farbverlauf
 - [x] `placeholders.json`, Token-Check, Vitest-Template-Test, ESLint, Typecheck
 - [x] PDF-Render geprüft: 2 / 1 / 1 Seiten, alle Seiten s/w
-- [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (43 grün)
+- [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (45 grün)
 - [x] Drive-Pfad aus `.env`, Datumsordner `dd.MM.yyyy`, stabile Ordner-ID im State, optionale lokale PDF-Spiegel
-- [ ] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`) abschließen
-- [x] `confirm`, `storno`, `invoice`, `protocol`, `expire`
+- [x] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`) abgeschlossen; Refresh-Token ggf. alle 7 Tage erneuern (`pnpm auth:oauth`)
+- [x] `confirm`, `storno`, `invoice`, `protocol`, `expire` implementiert
 - [x] Dry-Run und Reallauf mit echter Mail und echtem Doc
+- [x] PDF-Render-Fix: Klauselabstände (1 mm) und `copyAssets` nach `output/assets/`; Angebot/Mietvertrag bleibt 2 Seiten
 
 ## Befehle
 
@@ -52,29 +54,34 @@ CLI (`pnpm start …`, zusätzlich als `pnpm offer` / `pnpm finalize` abgekürzt
 ```text
 pnpm start auth                 # Hinweis auf pnpm auth:oauth
 pnpm start doctor               # Konfiguration/Tokens prüfen (read-only)
-pnpm start setup                # Drive-IDs anzeigen
-pnpm start inquiries [--date TT.MM.JJJJ] [--q "Begriff"] [--source website|kleinanzeigen|direct]
+pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
+pnpm start inquiries [--q "Begriff"] # letzte 7 Tage, rein lesend
 pnpm start inspect <gmailId>    # Rohinhalt einer Mail
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
 pnpm start finalize <angebotsnummer> [--dry-run]
+pnpm start confirm <angebotsnummer> [--dry-run]
+pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
+pnpm start invoice <angebotsnummer> [--dry-run]
+pnpm start protocol <angebotsnummer> [--dry-run]
+pnpm start expire               # abgelaufene Reservierungen (read-only)
 pnpm start status [<angebotsnummer>]
 pnpm start resume <angebotsnummer>
 pnpm start template inspect
-confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht implementiert)
 ```
 
 ## Prozess (nach Implementierung)
 
-1. `inquiries --date …` oder `--q …` → nummerierte Trefferliste (rein lesend).
+1. `inquiries` (letzte 7 Tage) oder `inquiries --q …` → nummerierte Trefferliste (rein lesend).
 2. `inspect <nr>` → Rohinhalt prüfen, besonders bei Kleinanzeigen.
 3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte.
 4. Erst nach Bestätigung: Google Doc mit Datenblock im Datumsordner; **keine PDF, kein Termin, kein Entwurf**.
 5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position.
 6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
-7. `confirm <nr>` → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen (Stub).
-8. `storno <nr>` nur bei Absage → Storno-Rechnung (80 % / No-Show 100 %) + Entwurf (Stub).
-9. `invoice <nr>` nur auf ausdrücklichen Kundenwunsch (Stub).
-10. `protocol <nr>` bei Übergabe vor Ort (Stub).
+7. `confirm <nr>` → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen.
+8. `storno <nr>` nur bei Absage → Storno-Rechnung (0 % / 80 % / No-Show 100 %) + Entwurf.
+9. `invoice <nr>` nur auf ausdrücklichen Kundenwunsch.
+10. `protocol <nr>` bei Übergabe vor Ort.
+11. `expire` listet abgelaufene Reservierungen (read-only); `resume` zeigt fehlende Schritte, wiederholt sie aber nicht automatisch.
 
 ## Harte Regeln
 
@@ -82,7 +89,8 @@ confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht
 
 - Gmail-Suche rein lesend: nichts als gelesen markieren, verschieben oder löschen.
 - Jede schreibende Aktion vorher anzeigen und bestätigen; `--dry-run` schreibt nichts.
-- Status in `state/offers.json` nach jedem Schritt aktualisieren; Teilfehler mit `resume` fortsetzen.
+- Status in `state/offers.json` nach jedem Schritt aktualisieren; `resume` zeigt fehlende Schritte (read-only), kein automatischer Retry.
+- Assets immer nach `output/assets/` kopieren; die HTML-Templates referenzieren `assets/…`. Ein erneutes `finalize` erzeugt neue PDFs/Entwürfe, keine Updates.
 - Werte für HTML-Tokens escapen, besonders Kundenname und Adresse.
 - Uhrzeiten als `HH:MM`, Daten als `TT.MM.JJJJ`, Zeitzone `Europe/Berlin`.
 - `template/placeholders.json` und HTML-Templates synchron halten.
@@ -102,7 +110,7 @@ confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht
 
 ### Nie
 
-- Mails senden – nur Entwürfe (`drafts.create`).
+- Mails senden – nur Entwürfe (`drafts.create` / `drafts.update`).
 - Automatisch ohne Bestätigung schreiben.
 - Secrets, Token, `.env`, Bankdaten oder `state/` committen.
 - Den Satz „Vorkasse gilt als Annahme“ wieder einbauen.
@@ -117,15 +125,18 @@ confirm / storno / invoice / protocol / expire  # Stubs (vorbereitet, noch nicht
 | `docs/archive/PLAN.md` | Archivierter Umsetzungsplan/Entscheidungen |
 | `config.json` | Nicht-geheime Einstellungen (Reservierung, Zeiten, Zahlung, Storno, IDs) |
 | `config/template-map.json` | Datenblock-Schema, `[ber]`-Regeln, berechnete Summen |
-| `.env.example` / `.env` | Vorlage / lokale Werte inkl. Bankdaten, `GOOGLE_DRIVE_PATH` und `DEFAULT_VAT_RATE`; `.env` gitignored |
+| `.env.example` / `.env` | Vorlage / lokale Werte inkl. Bankdaten, Katalogpfad, optionalem `LOCAL_MIRROR_PATH` und `DEFAULT_VAT_RATE`; `.env` gitignored |
 | `pnpm-workspace.yaml` | `allowBuilds: esbuild: true` für pnpm 12 |
 | `template/*.html` | Dokumente; ⚠️ Tokens müssen zu `placeholders.json` passen |
 | `template/assets/document.css` | Design-Tokens, A4-Druck, `.page--mono` |
 | `template/placeholders.json` | Maschinenlesbare Token-Doku |
 | `src/domain.ts` | Geteilte Typen (`Inquiry`, `Position`, `OfferState`, …) |
+| `src/config.ts` / `src/state.ts` | Konfiguration laden; `state/offers.json` und Zähler lesen/schreiben |
+| `src/pdf.ts` | HTML schreiben, Assets nach `output/assets/` kopieren, PDF via Playwright rendern |
 | `src/google/{drive-path,folder}.ts` | Pfad aus `.env`, Root-Auflösung, Datumsordner, lokale PDF-Spiegel |
 | `src/offer/{pricing,data,render}.ts` | Preisberechnung, Datenblock, HTML-Render aus einem Datensatz |
-| `src/commands/{offer,finalize}.ts` | Die zwei Phasen des Workflows |
+| `src/commands/{offer,finalize}.ts` | Die zwei Hauptphasen des Workflows |
+| `src/commands/{confirm,storno,invoice,protocol,expire}.ts` | Lifecycle: Zusage, Storno, Rechnung, Protokoll, Ablauf |
 | `state/` | `counter.json`, `offers.json`, `prices.json` – gitignored |
 | `.secrets/` | OAuth-Client und Token – gitignored |
 
