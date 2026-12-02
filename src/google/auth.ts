@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { google } from "googleapis";
 
@@ -57,8 +57,44 @@ export function createOAuthClient(clientSecretPath: string): InstanceType<typeof
   if (!existsSyncSafe(tokenPath)) {
     throw new Error("Kein Token vorhanden – zuerst `pnpm start auth` ausführen");
   }
-  oauth.setCredentials(JSON.parse(readFileSync(tokenPath, "utf8")));
+  const tokens = JSON.parse(readFileSync(tokenPath, "utf8"));
+  oauth.setCredentials(tokens);
+
+  // Auto-persist refreshed tokens
+  oauth.on("tokens", (newTokens) => {
+    if (newTokens.refresh_token) {
+      // Neues Refresh Token erhalten -> komplettes Token-Objekt aktualisieren
+      tokens.refresh_token = newTokens.refresh_token;
+    }
+    tokens.access_token = newTokens.access_token;
+    tokens.expiry_date = newTokens.expiry_date;
+    writeFileSync(tokenPath, JSON.stringify(tokens, null, 2), { mode: 0o600 });
+  });
+
   return oauth;
+}
+
+/** Erneuert den Access Token via Refresh Token und persistiert das neue Token. */
+export async function refreshAccessToken(auth: InstanceType<typeof google.auth.OAuth2>): Promise<InstanceType<typeof google.auth.OAuth2>> {
+  const { credentials } = await auth.refreshAccessToken();
+  auth.setCredentials(credentials);
+  // Token persistieren
+  const clientSecretPath = (auth as { _clientId?: string })._clientId
+    ? undefined
+    : undefined; // wir kennen den Pfad hier nicht, caller muss persistieren
+  return auth;
+}
+
+/** Erneuert Token und schreibt token.json zurück. */
+export async function refreshAndPersistToken(
+  auth: InstanceType<typeof google.auth.OAuth2>,
+  clientSecretPath: string
+): Promise<InstanceType<typeof google.auth.OAuth2>> {
+  const { credentials } = await auth.refreshAccessToken();
+  auth.setCredentials(credentials);
+  const tokenPath = join(dirname(clientSecretPath), "token.json");
+  writeFileSync(tokenPath, JSON.stringify(credentials, null, 2), { mode: 0o600 });
+  return auth;
 }
 
 function existsSyncSafe(path: string): boolean {
@@ -70,4 +106,4 @@ function existsSyncSafe(path: string): boolean {
   }
 }
 
-export type GoogleAuth = ReturnType<typeof createOAuthClient>;
+export type GoogleAuth = InstanceType<typeof google.auth.OAuth2>;

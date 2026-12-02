@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { AppConfig } from "../config.js";
 import { ensureDateFolder, type Drive } from "./drive.js";
 import { formatDateFolder } from "./drive-path.js";
+import { withRetry } from "./retry.js";
 
 export interface OfferFolder {
   id: string;
@@ -16,25 +17,24 @@ export async function resolveAppFolder(drive: Drive, config: AppConfig): Promise
   if (!id) {
     throw new Error("drive.appFolderId fehlt – zuerst `pnpm start setup` ausführen");
   }
-  try {
+  return withRetry(async () => {
     const response = await drive.files.get({ fileId: id, fields: "id,name,trashed,mimeType" });
     if (response.data.trashed || response.data.mimeType !== "application/vnd.google-apps.folder") {
       throw new Error("kein aktiver Ordner");
     }
     return { id: response.data.id ?? id, name: response.data.name ?? config.config.drive.appFolderName };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Drive-App-Ordner ${id} nicht zugreifbar (${message}). Mit drive.file muss der Ordner von der App erstellt oder per OAuth freigegeben sein.`);
-  }
+  }, undefined, { retries: 3 });
 }
 
 export async function createAppFolder(drive: Drive, name: string): Promise<string> {
-  const created = await drive.files.create({
-    requestBody: { name, mimeType: "application/vnd.google-apps.folder" },
-    fields: "id"
-  });
-  if (!created.data.id) throw new Error("Drive-App-Ordner konnte nicht angelegt werden");
-  return created.data.id;
+  return withRetry(async () => {
+    const created = await drive.files.create({
+      requestBody: { name, mimeType: "application/vnd.google-apps.folder" },
+      fields: "id"
+    });
+    if (!created.data.id) throw new Error("Drive-App-Ordner konnte nicht angelegt werden");
+    return created.data.id;
+  }, undefined, { retries: 3 });
 }
 
 export async function ensureOfferFolder(drive: Drive, config: AppConfig, date: string): Promise<OfferFolder> {

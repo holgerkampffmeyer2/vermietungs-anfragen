@@ -1,6 +1,7 @@
 import { google } from "googleapis";
 import type { GoogleAuth } from "./auth.js";
 import type { OfferData } from "../domain.js";
+import { withRetry } from "./retry.js";
 
 type Calendar = ReturnType<typeof google.calendar>;
 
@@ -43,19 +44,23 @@ async function writeEvent(
   eventId: string | undefined,
   requestBody: Record<string, unknown>
 ): Promise<string> {
-  if (eventId) {
-    const response = await calendar.events.patch({ calendarId, eventId, requestBody });
-    return response.data.id ?? eventId;
-  }
-  const response = await calendar.events.insert({ calendarId, requestBody });
-  if (!response.data.id) {
-    throw new Error("Kalendertermin konnte nicht angelegt werden");
-  }
-  return response.data.id;
+  return withRetry(async () => {
+    if (eventId) {
+      const response = await calendar.events.patch({ calendarId, eventId, requestBody });
+      return response.data.id ?? eventId;
+    }
+    const response = await calendar.events.insert({ calendarId, requestBody });
+    if (!response.data.id) {
+      throw new Error("Kalendertermin konnte nicht angelegt werden");
+    }
+    return response.data.id;
+  }, undefined, { retries: 3 });
 }
 
 export async function patchEventSummary(calendar: Calendar, calendarId: string, eventId: string, summary: string): Promise<void> {
-  await calendar.events.patch({ calendarId, eventId, requestBody: { summary } });
+  return withRetry(async () => {
+    await calendar.events.patch({ calendarId, eventId, requestBody: { summary } });
+  }, undefined, { retries: 3 });
 }
 
 export async function createBlockEvent(
