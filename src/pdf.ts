@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const require = createRequire("/mnt/c/work/soundundlicht-stuttgart.de/package.json");
@@ -35,7 +35,7 @@ export function htmlAssetDir(htmlPath: string): string {
 }
 
 export function copyAssets(assetsDir: string, outputDir: string): void {
-  cpSync(assetsDir, outputDir, { recursive: true, force: true });
+  cpSync(assetsDir, join(outputDir, "assets"), { recursive: true, force: true });
 }
 
 export function readTemplate(path: string): string {

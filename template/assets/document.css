@@ -304,7 +304,7 @@ ul.clean li::marker { color: var(--accent); }
   counter-increment: clause;
   position: relative;
   padding-left: 8mm;
-  margin-bottom: 1.5mm;
+  margin-bottom: 1mm;
   break-inside: avoid;
   font-size: 8.8pt;
   line-height: 1.35;
