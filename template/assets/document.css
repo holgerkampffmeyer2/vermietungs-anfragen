@@ -184,21 +184,22 @@ p { margin: 0 0 1.5mm; }
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
   column-gap: 6mm;
-  row-gap: 1.5mm;
+  row-gap: 4mm;
 }
 
-.meta-item { display: flex; flex-direction: column; gap: 0.2mm; }
+.meta-item { display: flex; flex-direction: column; gap: 0; }
 
 .meta-label {
   display: block;
   font-size: 6.5pt;
+  line-height: 1.1;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
-  margin-bottom: 0.3mm;
+  margin-bottom: 0.2mm;
 }
 
-.meta-value { font-size: 8.5pt; font-weight: 600; color: var(--text); line-height: 1.25; }
+.meta-value { font-size: 8.5pt; font-weight: 600; color: var(--text); line-height: 1.2; }
 
 table {
   width: 100%;
