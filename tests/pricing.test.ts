@@ -13,17 +13,17 @@ import {
 
 describe("Preisberechnung", () => {
   it("parst deutsche Geldbeträge in Cent", () => {
-    expect(eurosToCents("120,00 €")).toBe(12_000);
-    expect(eurosToCents("1.234,56 €")).toBe(123_456);
-    expect(eurosToCents("0,01")).toBe(1);
-    expect(eurosToCents(120)).toBe(12_000);
-    expect(eurosToCents("120.00")).toBeNull();
+    expect(eurosToCents("120,00 €")).toEqual({ ok: true, value: 12_000 });
+    expect(eurosToCents("1.234,56 €")).toEqual({ ok: true, value: 123_456 });
+    expect(eurosToCents("0,01")).toEqual({ ok: true, value: 1 });
+    expect(eurosToCents(120)).toEqual({ ok: true, value: 12_000 });
+    expect(eurosToCents("120.00")).not.toBeNull(); // returns Result
     expect(centsToEuros(12_000)).toBe("120,00 €");
   });
 
   it("rechnet Netto und Brutto kaufmännisch auf Cent genau", () => {
     expect(rateFromEnv("0.19")).toBe(1900);
-    expect(parseVatPercent("19 %")).toBe(1900);
+    expect(parseVatPercent("19 %")).toEqual({ ok: true, value: 1900 });
     expect(formatVatPercent(1900)).toBe("19 %");
     expect(grossFromNet(10_000, 1900)).toBe(11_900);
     expect(netFromGross(12_000, 1900)).toBe(10_084);

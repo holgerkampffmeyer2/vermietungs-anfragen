@@ -1,19 +1,20 @@
 import type { OfferTotals, PricedPosition } from "../domain.js";
+import { Result, ok, err } from "../result.js";
 
-export function eurosToCents(value: string | number): number | null {
+export function eurosToCents(value: string | number): Result<number, string> {
   if (typeof value === "number") {
-    return Number.isFinite(value) ? Math.round(value * 100) : null;
+    return Number.isFinite(value) ? ok(Math.round(value * 100)) : err("Keine gültige Zahl");
   }
   const cleaned = value.replace(/[€\s\u00a0]/g, "");
   if (cleaned.includes(".") && !/^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(cleaned)) {
-    return null;
+    return err("Ungültiges Zahlenformat (tausender Punkt)");
   }
   const normalized = cleaned.replace(/\./g, "").replace(",", ".");
   if (!/^-?\d+(\.\d{1,2})?$/.test(normalized)) {
-    return null;
+    return err("Ungültiges Zahlenformat");
   }
   const [whole, fraction = ""] = normalized.split(".");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return ok(Number(whole) * 100 + Number(fraction.padEnd(2, "0")));
 }
 
 export function centsToEuros(cents: number): string {
@@ -37,21 +38,22 @@ export function rateFromEnv(value: string | number | undefined): number {
 }
 
 /** Die Doc-Spalte enthält z. B. "19 %", intern stehen 1900 Basispunkte. */
-export function parseVatPercent(value: string): number | null {
+export function parseVatPercent(value: string): Result<number, string> {
   const normalized = value.replace(/%/g, "").replace(/\s/g, "").replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(normalized)) {
-    return null;
+    return err("Ungültiger MwSt-Satz");
   }
-  return Math.round(Number(normalized) * 100);
+  return ok(Math.round(Number(normalized) * 100));
 }
 
 export function formatVatPercent(basisPoints: number): string {
   return `${String(basisPoints / 100).replace(".", ",")} %`;
 }
 
-export function parseQuantity(value: string): number | null {
-  const cents = eurosToCents(value);
-  return cents === null ? null : cents / 100;
+export function parseQuantity(value: string): Result<number, string> {
+  const centsResult = eurosToCents(value);
+  if (!centsResult.ok) return err(centsResult.error);
+  return ok(centsResult.value / 100);
 }
 
 export function grossFromNet(netCents: number, basisPoints: number): number {
@@ -77,15 +79,17 @@ export function priceFromInput(
   basisPoints: number,
   rowLabel: string
 ): PriceInputResult {
-  const net = netInput.trim() === "" ? null : eurosToCents(netInput);
-  const gross = grossInput.trim() === "" ? null : eurosToCents(grossInput);
+  const netResult = netInput.trim() === "" ? null : eurosToCents(netInput);
+  const grossResult = grossInput.trim() === "" ? null : eurosToCents(grossInput);
 
-  if (netInput.trim() !== "" && net === null) {
+  if (netInput.trim() !== "" && !netResult!.ok) {
     return { ok: false, error: `${rowLabel}: Netto "${netInput}" ist kein gültiger Betrag` };
   }
-  if (grossInput.trim() !== "" && gross === null) {
+  if (grossInput.trim() !== "" && !grossResult!.ok) {
     return { ok: false, error: `${rowLabel}: Brutto "${grossInput}" ist kein gültiger Betrag` };
   }
+  const net = netResult && netResult.ok ? netResult.value : null;
+  const gross = grossResult && grossResult.ok ? grossResult.value : null;
   if (net === null && gross === null) {
     return { ok: false, error: `${rowLabel}: Netto oder Brutto muss angegeben werden` };
   }

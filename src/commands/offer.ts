@@ -97,10 +97,11 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     const suggestionCents = pos.grossCents > 0 ? pos.grossCents : product ? Math.round(product.priceValue * 100) : 0;
     const grossSuggestion = suggestionCents > 0 ? centsToEuros(suggestionCents) : "";
     const grossText = await ask(`Position ${index + 1} brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
-    const grossCents = eurosToCents(grossText);
-    if (grossCents === null || grossCents <= 0) {
+    const grossCentsResult = eurosToCents(grossText);
+    if (!grossCentsResult.ok || grossCentsResult.value <= 0) {
       throw new Error(`Ungültiger Mietpreis für Position ${index + 1}: ${grossText}`);
     }
+    const grossCents = grossCentsResult.value;
     positionen.push({
       description: `Mietgebühr ${desc}`,
       quantity: 1,

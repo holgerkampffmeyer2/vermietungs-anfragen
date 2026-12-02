@@ -9,6 +9,7 @@ import {
   priceFromInput,
   totalsFor
 } from "./pricing.js";
+import { Result, isOk, ok } from "../result.js";
 import { isValidGermanDate, isValidTime } from "../util/date.js";
 
 export interface FieldRule {
@@ -87,7 +88,7 @@ function validateFields(fields: OfferFieldValues, schema: TemplateMap): string[]
     if (rule.format === "time" && !isValidTime(value)) {
       errors.push(`${rule.label} muss im Format HH:MM sein: "${value}"`);
     }
-    if (rule.format === "euro" && eurosToCents(value) === null) {
+    if (rule.format === "euro" && !eurosToCents(value).ok) {
       errors.push(`${rule.label} ist kein gültiger Betrag: "${value}"`);
     }
   }
@@ -176,13 +177,13 @@ export function parseDataBlock(
         continue;
       }
       const [description, quantityText, unit, vatText, netText, grossText] = cells;
-      const quantity = parseQuantity(quantityText);
-      if (quantity === null || quantity <= 0) {
+      const quantityResult = parseQuantity(quantityText);
+      if (!quantityResult.ok || quantityResult.value <= 0) {
         errors.push(`Position "${description}": ungültige Menge "${quantityText}"`);
       }
       rows.push({
         description,
-        quantity: quantity ?? 1,
+        quantity: quantityResult.ok ? quantityResult.value : 1,
         unit,
         vatText,
         netText: netText.includes(schema.calculatedPrefix) ? "" : netText.trim(),
@@ -193,16 +194,21 @@ export function parseDataBlock(
 
   errors.push(...validateFields(fields, schema));
 
-  const kautionCents = eurosToCents(fields.KAUTION);
+  const kautionResult = eurosToCents(fields.KAUTION);
+  if (!kautionResult.ok) {
+    errors.push("Kaution ist kein gültiger Betrag");
+  }
+  const kautionCents = kautionResult.ok ? kautionResult.value : 0;
   const positionen: PricedPosition[] = [];
   for (const [index, row] of rows.entries()) {
-    const vatBasisPoints = row.vatText.trim() === ""
-      ? defaultVatBasisPoints
+    const vatBasisPointsResult = row.vatText.trim() === ""
+      ? ok(defaultVatBasisPoints)
       : parseVatPercent(row.vatText);
-    if (vatBasisPoints === null || vatBasisPoints > 10_000) {
+    if (!vatBasisPointsResult.ok || vatBasisPointsResult.value > 10_000) {
       errors.push(`Position ${index + 1}: ungültiger MwSt-Satz "${row.vatText}"`);
       continue;
     }
+    const vatBasisPoints = vatBasisPointsResult.value;
     const price = priceFromInput(row.netText, row.grossText, vatBasisPoints, `Position ${index + 1}`);
     if (!price.ok) {
       errors.push(price.error);
@@ -222,7 +228,7 @@ export function parseDataBlock(
   if (positionen.length === 0 && errors.length === 0) {
     errors.push("Mindestens eine Position muss angegeben werden");
   }
-  if (errors.length > 0 || kautionCents === null) {
+  if (errors.length > 0 || !kautionResult.ok) {
     return { errors };
   }
 
