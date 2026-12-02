@@ -38,10 +38,6 @@ export function writeHtml(path: string, html: string): void {
   writeFileSync(path, html, "utf8");
 }
 
-export function htmlAssetDir(htmlPath: string): string {
-  return dirname(htmlPath);
-}
-
 export function copyAssets(assetsDir: string, outputDir: string): void {
   cpSync(assetsDir, join(outputDir, "assets"), { recursive: true, force: true });
 }

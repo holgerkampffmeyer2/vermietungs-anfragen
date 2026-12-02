@@ -4,7 +4,6 @@ import { isDryRun, optionString } from "../cli.js";
 import type { AppConfig } from "../config.js";
 import type { OfferData, OfferState } from "../domain.js";
 import { createOAuthClient } from "../google/auth.js";
-// (drive-path import removed: Drive root is now ID-based)
 import { createDocFromHtml, driveClient } from "../google/drive.js";
 import { ensureOfferFolder } from "../google/folder.js";
 import { docsClient, insertTextAtStart } from "../google/docs.js";
