@@ -71,9 +71,9 @@ pnpm start template inspect
 
 ## Prozess (nach Implementierung)
 
-1. `inquiries` (letzte 7 Tage) oder `inquiries --q …` → nummerierte Trefferliste (rein lesend).
-2. `inspect <nr>` → Rohinhalt prüfen, besonders bei Kleinanzeigen.
-3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte.
+1. `inquiries` (letzte 7 Tage) oder `inquiries --q …` → nummerierte Trefferliste (rein lesend). Bei Verläufen alle Mails der Konversation einbeziehen, nicht nur die Formular-Mail.
+2. `inspect <nr>` → Rohinhalt prüfen, besonders bei Kleinanzeigen und bei Antworten mit Korrekturen (Adresse, Zeiten, Umfang, Preis).
+3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte. Vorgeschlagene Werte mit den Vereinbarungen aus dem Verlauf abgleichen und bei Bedarf überschreiben.
 4. Erst nach Bestätigung: Google Doc mit Datenblock im Datumsordner; **keine PDF, kein Termin, kein Entwurf**.
 5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position.
 6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
@@ -83,11 +83,39 @@ pnpm start template inspect
 10. `protocol <nr>` bei Übergabe vor Ort.
 11. `expire` listet abgelaufene Reservierungen (read-only); `resume` zeigt fehlende Schritte, wiederholt sie aber nicht automatisch.
 
+## Anfragequellen und Emailverläufe
+
+Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3Forms-Einsendung ein freier Email-Verlauf, in dem der Kunde Details korrigiert oder ergänzt (Adresse, Zeiten, Umfang, Preis). Auch reine Freitext-Mails ohne Formular sind möglich.
+
+### Verlauf vollständig lesen
+
+- Die gesamte Konversation finden: `pnpm start inquiries --q "<Name, Email oder Stichwort>"` durchsucht auch Antworten und Freitext-Mails (Standard: letzte 7 Tage).
+- Jede relevante Mail einzeln mit `inspect <gmailId>` öffnen; `Re:`-Betreffzeilen und zitierte Verläufe beachten.
+- Die Formular-Mail liefert die Basis (Technik, Merkliste, Anlass), die Antworten die tatsächlichen Vereinbarungen. Eine Angabe aus dem Formular nicht übernehmen, wenn eine spätere Kundenaussage sie ersetzt.
+- Widersprüche auflösen: Es gilt die letzte ausdrückliche Aussage des Kunden. Bleibt es unklar, nachfragen statt raten.
+
+### Details und Vereinbarungen zusammenführen
+
+- `offer` mit `--q` (und bei Bedarf `--id <gmailId>`) auf die passende Mail ansetzen. `--id` muss in den Suchtreffern enthalten sein, sonst bricht der Befehl ab; im Zweifel dieselbe Suche zusätzlich als `--q` mitgeben.
+- `--source website` filtert nur auf den Formular-Betreff und findet keine Antworten. Für Verläufe `--q` verwenden; `--source kleinanzeigen|direct` hat aktuell keinen eigenen Filter.
+- Die vom Parser vorgeschlagenen Werte sind nur Vorschläge. Jedes Feld im interaktiven Lauf bewusst prüfen und mit den Aussagen aus dem Verlauf überschreiben: Name, Email, Adresse, Technik/Umfang, Abhol- und Rückgabezeit, Positionen, Preis.
+- Freitext-Mails werden nicht automatisch geparst; Details werden im `offer`-Lauf manuell eingegeben. Katalogpreise und `DEFAULT_*`-Werte sind Vorschläge, keine Vereinbarung.
+- Vereinbarte Preise, Sonderleistungen, Rabatte oder abweichende Zeiten aus der Mail im Review-Screen explizit nennen und vor dem Schreiben bestätigen lassen.
+- Kontaktdaten aus der Signatur (Telefon) und Anlass/Zweck aus dem Freitext übernehmen, sofern sie für Angebot oder Übergabe relevant sind.
+- Nichts erfinden: Fehlt eine Angabe im Verlauf, gezielt nachfragen.
+
+### Dokumentieren
+
+- In der Vorschau und der Rückmeldung an Holger festhalten, welche Angaben aus welcher Mail stammen und wo der Verlauf das Formular korrigiert hat.
+- Der Google Doc-Datenblock bleibt Master; Korrekturen aus dem Verlauf werden dort eingetragen, bevor `finalize` läuft.
+- Weicht der Kunde nach dem Angebot erneut ab, ist das ein neuer Stand: Datenblock anpassen und `finalize` erneut ausführen. Das erzeugt neue PDF/Entwurf, keine automatischen Updates.
+
 ## Harte Regeln
 
 ### Immer
 
 - Gmail-Suche rein lesend: nichts als gelesen markieren, verschieben oder löschen.
+- Details und Vereinbarungen aus dem gesamten Emailverlauf sammeln (Formular-Mail, Antworten, Freitext-Mails); bei Widersprüchen gilt die letzte ausdrückliche Kundenaussage.
 - Jede schreibende Aktion vorher anzeigen und bestätigen; `--dry-run` schreibt nichts.
 - Status in `state/offers.json` nach jedem Schritt aktualisieren; `resume` zeigt fehlende Schritte (read-only), kein automatischer Retry.
 - Assets immer nach `output/assets/` kopieren; die HTML-Templates referenzieren `assets/…`. Ein erneutes `finalize` erzeugt neue PDFs/Entwürfe, keine Updates.
