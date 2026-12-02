@@ -37,7 +37,8 @@
       "ueberweisungVorab"
     ],
     "contractFormation": "bei Abholung vor Ort",
-    "prepaymentIsAcceptance": false
+    "prepaymentIsAcceptance": false,
+    "defaultPickupLocation": "Magellanstraße 4, 70771 Leinfelden-Echterdingen"
   },
   "cancellation": {
     "freeHoursBeforePickup": 48,
@@ -62,6 +63,7 @@
   },
   "catalogPath": "/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json",
   "templateMapPath": "./config/template-map.json",
+  "playwrightProjectPath": "/mnt/c/work/soundundlicht-stuttgart.de",
   "templates": {
     "angebotMietvertrag": "./template/angebot-mietvertrag.html",
     "rechnung": "./template/rechnung.html",

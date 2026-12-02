@@ -30,7 +30,7 @@ export async function commandProtocol(args: CliArgs, config: AppConfig): Promise
   tpl = tpl.replace('<link rel="stylesheet" href="assets/document.css">', `<style>\n${css}\n</style>`);
   writeHtml(htmlPath, renderOfferHtml(tpl, data));
   copyAssets(join(config.root, "template/assets"), config.paths.output);
-  const pdf = await renderPdf(htmlPath, pdfPath);
+  const pdf = await renderPdf(htmlPath, pdfPath, config.paths.playwrightProject);
 
   const auth = createOAuthClient(config.paths.clientSecret);
   const drive = driveClient(auth);

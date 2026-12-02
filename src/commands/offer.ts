@@ -127,7 +127,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
       ABHOL_UHRZEIT: pickupTime,
       RUECKGABE_DATUM: returnDate,
       RUECKGABE_UHRZEIT: returnTime,
-      ABHOLORT: "Magellanstraße 4, 70771 Leinfelden-Echterdingen",
+      ABHOLORT: config.paths.defaultPickupLocation,
       KAUTION: centsToEuros(config.env.DEFAULT_DEPOSIT_EUR * 100)
     },
     positionen,

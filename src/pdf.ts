@@ -3,9 +3,17 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const require = createRequire("/mnt/c/work/soundundlicht-stuttgart.de/package.json");
+let playwrightRequire: ReturnType<typeof createRequire> | null = null;
 
-export async function renderPdf(htmlPath: string, pdfPath: string): Promise<Buffer> {
+function getPlaywrightRequire(playwrightProjectPath: string): ReturnType<typeof createRequire> {
+  if (!playwrightRequire) {
+    playwrightRequire = createRequire(join(playwrightProjectPath, "package.json"));
+  }
+  return playwrightRequire;
+}
+
+export async function renderPdf(htmlPath: string, pdfPath: string, playwrightProjectPath: string): Promise<Buffer> {
+  const require = getPlaywrightRequire(playwrightProjectPath);
   const { chromium } = require("playwright") as {
     chromium: { launch(options: { headless: boolean }): Promise<{
       newPage(): Promise<{

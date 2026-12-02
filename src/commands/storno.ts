@@ -68,7 +68,7 @@ export async function commandStorno(args: CliArgs, config: AppConfig): Promise<v
   const htmlPath = join(config.paths.output, `${invNr}.html`);
   const pdfPath = join(config.paths.output, `${invNr}.pdf`);
   writeHtml(htmlPath, tpl); copyAssets(join(config.root,"template/assets"), config.paths.output);
-  const pdf = await renderPdf(htmlPath, pdfPath);
+  const pdf = await renderPdf(htmlPath, pdfPath, config.paths.playwrightProject);
   const auth = createOAuthClient(config.paths.clientSecret);
   const drive = driveClient(auth);
   const folder = offer.driveFolderId && offer.driveFolderPath ? {id:offer.driveFolderId,path:offer.driveFolderPath, localPath: config.paths.localMirror ? join(config.paths.localMirror, offer.driveFolderPath.split("/").pop() ?? "") : undefined} : await ensureOfferFolder(drive, config, data.fields.ABHOL_DATUM);

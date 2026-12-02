@@ -19,6 +19,8 @@ const EnvSchema = z.object({
   RESERVATION_DAYS: z.coerce.number().default(7),
   DEFAULT_PICKUP_TIME: z.string().default("17:00"),
   DEFAULT_RETURN_TIME: z.string().default("12:00"),
+  DEFAULT_PICKUP_LOCATION: z.string().default("Magellanstraße 4, 70771 Leinfelden-Echterdingen"),
+  PLAYWRIGHT_PROJECT_PATH: z.string().default("/mnt/c/work/soundundlicht-stuttgart.de"),
   COUNTER_PATH: z.string().default("./state/counter.json"),
   OFFERS_STATE_PATH: z.string().default("./state/offers.json"),
   TEMPLATE_MAP_PATH: z.string().default("./config/template-map.json"),
@@ -45,7 +47,8 @@ const ConfigSchema = z.object({
   booking: z.object({
     reservationDays: z.number().default(7),
     defaultPickupTime: z.string().default("17:00"),
-    defaultReturnTime: z.string().default("12:00")
+    defaultReturnTime: z.string().default("12:00"),
+    defaultPickupLocation: z.string().default("Magellanstraße 4, 70771 Leinfelden-Echterdingen")
   }),
   cancellation: z.object({
     freeHoursBeforePickup: z.number().default(48),
@@ -54,7 +57,8 @@ const ConfigSchema = z.object({
     chargeByInvoice: z.boolean().default(true)
   }),
   pricing: z.object({ depositEur: z.number().default(150), depositVatRate: z.number().default(0), askForPrices: z.boolean().default(true) }),
-  offerNumber: z.object({ format: z.string().default("A-{JJMMTT}-{NN}") })
+  offerNumber: z.object({ format: z.string().default("A-{JJMMTT}-{NN}") }),
+  playwrightProjectPath: z.string().default("/mnt/c/work/soundundlicht-stuttgart.de")
 });
 
 export interface AppConfig {
@@ -71,6 +75,8 @@ export interface AppConfig {
     catalog: string;
     clientSecret: string;
     output: string;
+    playwrightProject: string;
+    defaultPickupLocation: string;
   };
 }
 
@@ -83,7 +89,8 @@ export function loadConfig(root = process.cwd()): AppConfig {
     booking: raw.booking ?? {},
     cancellation: raw.cancellation ?? {},
     pricing: raw.pricing ?? {},
-    offerNumber: raw.offerNumber ?? {}
+    offerNumber: raw.offerNumber ?? {},
+    playwrightProjectPath: raw.playwrightProjectPath
   });
   const schema = JSON.parse(readFileSync(resolve(root, env.TEMPLATE_MAP_PATH), "utf8")) as TemplateMap;
   const rawMirror = env.LOCAL_MIRROR_PATH?.trim();
@@ -101,7 +108,9 @@ export function loadConfig(root = process.cwd()): AppConfig {
     template: resolve(root, env.TEMPLATE_ANGEBOT_PATH),
     catalog: resolve(root, env.CATALOG_PATH),
     clientSecret: resolve(root, env.GOOGLE_CLIENT_SECRET_PATH),
-    output: resolve(root, "output")
+    output: resolve(root, "output"),
+    playwrightProject: config.playwrightProjectPath,
+    defaultPickupLocation: config.booking.defaultPickupLocation
   };
   return { root, env, config, schema, vatBasisPoints: rateFromEnv(env.DEFAULT_VAT_RATE), paths };
 }

@@ -98,7 +98,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   const pdfPath = join(config.paths.output, `${number}.pdf`);
   writeHtml(htmlPath, renderOfferHtml(readTemplate(config.paths.template), data));
   copyAssets(join(config.root, "template/assets"), config.paths.output);
-  const pdf = await renderPdf(htmlPath, pdfPath);
+  const pdf = await renderPdf(htmlPath, pdfPath, config.paths.playwrightProject);
   markStep(offer, Step.PDF);
   upsertOffer(config.paths.state, offer);
 

@@ -66,7 +66,7 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
   const pdfPath = join(config.paths.output, `${invNr}.pdf`);
   writeHtml(htmlPath, tpl);
   copyAssets(join(config.root, "template/assets"), config.paths.output);
-  const pdf = await renderPdf(htmlPath, pdfPath);
+  const pdf = await renderPdf(htmlPath, pdfPath, config.paths.playwrightProject);
 
   const auth = createOAuthClient(config.paths.clientSecret);
   const drive = driveClient(auth);

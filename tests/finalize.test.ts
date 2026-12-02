@@ -131,7 +131,9 @@ function config(): AppConfig {
       template: "/tmp/angebot.html",
       catalog: "/tmp/marketplace.json",
       clientSecret: "/tmp/client_secret",
-      output: "/tmp/output"
+      output: "/tmp/output",
+      playwrightProject: "/tmp/playwright",
+      defaultPickupLocation: "Teststraße 1, 12345 Testort"
     }
   };
 }
