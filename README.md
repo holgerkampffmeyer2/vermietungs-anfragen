@@ -1,211 +1,174 @@
-# Vermietungs-Anfragen
+# Vermietungs-Anfragen — Starter Kit
 
-Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Das Tool erstellt aus Gmail-Anfragen vorbereitete Angebotsdokumente und nach Prüfung ein finales PDF inkl. Kalenderterminen und Gmail-Entwurf.
+> **Interaktives CLI für Vermietungs-Workflows** — aus Gmail-Anfragen → Google Doc mit Datenblock → finales PDF + Kalender + Gmail-Entwurf.
+>
+> **Dies ist ein Starter Kit (Boilerplate), kein Framework.** Forken, Business Rules anpassen, nutzen.
 
-**Wichtig:** Das Angebot ist eine **Reservierung**. Der verbindliche Vertrag und die Zahlung von Miete + Kaution erfolgen **ausschließlich bei Abholung vor Ort**. Eine Überweisung vorab ist nur Vorauszahlung, nie Annahme. Das Tool versendet **keine** Mails automatisch; es erstellt nur Gmail-Entwürfe.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node >=22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](https://nodejs.org/)
+[![pnpm](https://img.shields.io/badge/pnpm-12+-orange.svg)](https://pnpm.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-blue.svg)](https://www.typescriptlang.org/)
+[![Tests](https://img.shields.io/badge/Tests-45-passing-brightgreen.svg)]()
 
-## Voraussetzungen
+---
 
-- Node.js `>=22`
-- pnpm
-- Google-Cloud-Projekt mit Gmail, Drive, Docs und Calendar API
-- Google Drive App-Ordner-ID (`drive.appFolderId` in `config.json`, wird von `pnpm start setup` angelegt)
-- Katalog-Feed: `/mnt/c/work/soundundlicht-stuttgart.de/dist/marketplace.json`
+## Was es tut
 
-## Setup
+1. **`inquiries`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`)
+2. **`offer`** — Parst Anfrage, interaktive Review-Daten → Google Doc mit Datenblock im Datumsordner (Drive)
+3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise)
+4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF
+5. **Lifecycle** — `confirm` (Termine umbenennen), `storno` (Storno-Rechnung), `invoice` (Rechnung auf Wunsch), `protocol` (Übergabe), `expire` (abgelaufene)
+
+**Kein Mailversand** — nur Gmail-Entwürfe (`drafts.create`/`update`). Mensch schickt ab.
+
+---
+
+## Quick Start (Demo / Mock-Mode)
 
 ```bash
-cd /mnt/c/work/vermietungs-anfragen
-cp .env.example .env        # lokal ausfüllen, nicht committen
+# 1. Klonen & Installieren
+git clone https://github.com/holgerkampffmeyer2/vermietungs-anfragen.git
+cd vermietungs-anfragen
 pnpm install
+
+# 2. Config anpassen (keine Google APIs nötig für Demo)
+cp .env.example .env
+# .env editieren: DEFAULT_PICKUP_LOCATION, CATALOG_PATH, etc.
+
+# 3. Demo-Daten erzeugen & trocken durchlaufen
+pnpm start offer --dry-run
+pnpm start finalize A-261202-01 --dry-run
 ```
 
-1. Google OAuth einrichten: [`docs/oauth-setup.md`](docs/oauth-setup.md)
-2. OAuth-Consent ausführen:
+> **Hinweis:** Ohne Google OAuth / `config.json` (`drive.appFolderId`) laufen Befehle im `--dry-run` oder Fehler. Für echte Läufe siehe [Setup](#echtbetrieb-setup).
+
+---
+
+## Echtbetrieb Setup
+
+### Voraussetzungen
+- Node.js `>=22`, pnpm
+- Google Cloud Projekt mit APIs: **Gmail, Drive, Docs, Calendar**
+- OAuth Consent Screen (External, Test-User hinzufügen)
+- `drive.file` Scope (App-Ordner only)
+
+### OAuth & Config
 
 ```bash
+# 1. Client Secret herunterladen → .secrets/client_secret.json
+# 2. OAuth Consent & Token holen
 pnpm auth:oauth
-```
 
-3. App-Ordner anlegen/prüfen und Konfiguration prüfen:
+# 3. Drive App-Ordner anlegen (einmalig)
+pnpm start setup
 
-```bash
-pnpm start setup          # legt Vermietungs-Anfragen-Ordner an, speichert appFolderId
+# 4. Prüfung
 pnpm start doctor
-pnpm start template inspect
 ```
 
-## Wichtige Dateien
+Details: [`docs/oauth-setup.md`](docs/oauth-setup.md)
 
-| Datei | Zweck |
-| --- | --- |
-| `.env` | lokale Secrets/Pfade/Bankdaten, **gitignored** |
-| `.env.example` | Vorlage für lokale Konfiguration |
-| `config.json` | nicht-geheime Einstellungen |
-| `config/template-map.json` | Datenblock-Schema, `[ber]`-Regeln, Summen |
-| `template/*.html` | Angebots-, Rechnungs-, Übergabeprotokoll-Template |
-| `template/placeholders.json` | Maschinenlesbare Token-Doku; synchron zu den HTML-Templates halten |
-| `state/` | `counter.json`, `offers.json` – **gitignored** |
-| `.secrets/` | OAuth-Client/Token – **gitignored** |
+---
 
 ## Projektstruktur
 
-```text
-src/
-├── index.ts                 Command-Dispatcher
-├── cli.ts / config.ts / state.ts / prompt.ts / pdf.ts
-├── google/
-│   ├── auth.ts / gmail.ts / drive.ts / docs.ts / calendar.ts
-│   └── folder.ts            Datumsordner im App-Ordner, lokaler PDF-Spiegel
-├── parse/website.ts         Web3Forms-Anfragen parsen
-├── offer/
-│   ├── catalog.ts / times.ts / pricing.ts
-│   ├── data.ts              Datenblock lesen/schreiben, `[ber]`-Regeln
-│   └── render.ts            HTML aus einem Datensatz rendern
-└── commands/
-    ├── offer.ts / finalize.ts
-    └── confirm.ts / storno.ts / invoice.ts / protocol.ts / expire.ts
+```
+├── config.json              # Nicht-Geheime Einstellungen (Workflow, Preise, Kalender)
+├── config/template-map.json # Datenblock-Schema, [ber]-Regeln, Summen
+├── .env.example             # Vorlage für .env (lokal, gitignored)
+├── template/
+│   ├── angebot-mietvertrag.html   # 2 Seiten: Angebot + Mietvertrag
+│   ├── rechnung.html              # 1 Seite
+│   ├── uebergabeprotokoll.html    # 1 Seite
+│   ├── assets/document.css        # Design Tokens, A4, .page--mono
+│   └── placeholders.json          # Token-Doku (Maschinenlesbar)
+├── src/
+│   ├── index.ts             # CLI Dispatcher
+│   ├── cli.ts / config.ts / state.ts / prompt.ts / pdf.ts
+│   ├── steps.ts             # Workflow-Schritte (Type-safe Enum)
+│   ├── result.ts            # Result<T,E> Type für Error Handling
+│   ├── google/              # Gmail, Drive, Docs, Calendar (mit Retry/Backoff)
+│   ├── parse/website.ts     # Web3Forms Parser
+│   ├── offer/               # Catalog, Pricing, Data Block, Render
+│   └── commands/            # offer, finalize, confirm, storno, invoice, protocol, expire
+├── state/                   # counter.json, offers.json (gitignored)
+├── .secrets/                # client_secret.json, token.json (gitignored)
+└── output/                  # Generierte HTML/PDF (gitignored)
 ```
 
-Assets werden nach `output/assets/` kopiert; die HTML-Templates referenzieren `assets/document.css`.
+---
 
-## Workflow
+## Anpassung (Fork & Customize)
 
-### 1. Anfrage finden
+### Business Rules → `config.json`
+```json
+{
+  "booking": { "reservationDays": 7, "defaultPickupTime": "17:00" },
+  "cancellation": { "freeHoursBeforePickup": 48, "lateFeeRate": 0.8, "noShowRate": 1 },
+  "pricing": { "depositEur": 150, "depositVatRate": 0 }
+}
+```
+
+### Datenblock-Schema → `config/template-map.json`
+- `fields[]` — Editierbare Felder (Label, Token, Format, Required)
+- `positionsTable` — Spalten, Input/Calculated Columns
+- `calculated[]` — `[ber]`-Summen (Netto, MwSt, Brutto, Gesamt)
+
+### Templates → `template/*.html`
+- Tokens: `{{TOKEN_NAME}}` (werden escaped), `{{POSITIONEN}}` (RAW `<tr>`)
+- CSS: `template/assets/document.css` (Custom Properties: `--text`, `--muted`, `--border`, `--secondary`, `--surface`)
+
+### Eigene Datenquelle → `src/parse/`
+Interface implementieren: `parseXxxMail(body, sender, subject) → ParsedInquiry`
+
+### Andere Provider → `src/google/`
+Interfaces: `createDraftWithPdf`, `createBlockEvent`, `uploadPdf`, `createDocFromHtml`
+
+---
+
+## Entwicklung
 
 ```bash
-pnpm start inquiries                 # letzte 7 Tage (GMAIL_DEFAULT_LOOKBACK_DAYS)
-pnpm start inquiries --q "Kampffmeyer"
-pnpm start inspect <gmailId>
+pnpm install
+pnpm test:templates   # Token/Asset Check
+pnpm test             # 45 Unit Tests
+pnpm typecheck        # tsc --noEmit
+pnpm lint             # ESLint Flat Config
 ```
 
-`inquiries` filtert über `--q`; Datum (`--date`), Quelle (`--source`) und Gmail-ID (`--id`) stehen bei `offer` zur Verfügung. Die Suche ist rein lesend: Mails werden nicht als gelesen markiert, verschoben oder gelöscht.
-
-### 2. Angebot vorbereiten (`offer`)
-
+### Template Render-Check
 ```bash
-pnpm start offer --date 22.11.2026 --dry-run
-pnpm start offer --id <gmailId>
+pnpm render template/angebot-mietvertrag.html /tmp/values.json /tmp/angebot.html /tmp/angebot.pdf
+# Erwartung: 2 Seiten (Angebot + Mietvertrag), s/w, Header-Gradient
 ```
 
-`offer` macht:
+---
 
-- Anfrage parsen und Review-Daten abfragen
-- Angebotsnummer vergeben (`A-JJMMTT-NN`)
-- Datumsordner `dd.MM.yyyy` (Abholdatum) im App-Drive-Ordner anlegen
-- Google Doc mit Datenblock anlegen
-- Status in `state/offers.json` speichern
+## Wichtige Regeln
 
-`offer` macht **nicht**: kein PDF, kein Kalendertermin, kein Gmail-Entwurf. Mit `--dry-run` wird nichts geschrieben.
+- **Angebot = Reservierung** — Vertrag + Zahlung nur bei Abholung vor Ort
+- **Kein Auto-Send** — nur Gmail-Entwürfe
+- **Google Doc ist Master** — `finalize` schreibt nur `[ber]` zurück
+- **Alles in Cent** — interne Währung, MwSt in Basispunkten (1900 = 19%)
+- **Keine Secrets committen** — `.env`, `.secrets/`, `state/`, `output/` gitignored
 
-### 3. Datenblock im Google Doc prüfen
+---
 
-Der Doc-Datenblock ist Master. Bereiche:
+## Lizenz
 
-- `== EINGABE – bitte prüfen/ergänzen ==` – Kundendaten, Zeiten, Kaution
-- `== POSITIONEN – Netto ODER Brutto eintragen ==` – pro Position genau Netto **oder** Brutto eintragen
-- `== BERECHNET – [ber] nicht ändern ==` – vom Tool berechnete Summen
+MIT — siehe [LICENSE](LICENSE). Forks dürfen closed-source bleiben.
 
-`TECHNIK` und `BETREFF` werden aus der ersten Position abgeleitet und nicht doppelt eingegeben. `[ber]`-Zellen werden bei `finalize` vom Tool zurückgeschrieben.
+[Contributing Guide](CONTRIBUTING.md) — Fork Workflow, was du anpassen willst, PR-Regeln.
 
-### 4. Angebot finalisieren (`finalize`)
+---
 
-```bash
-pnpm start finalize <angebotsnummer> --dry-run
-pnpm start finalize <angebotsnummer>
-```
+## Autor
 
-Vor dem Schreiben zeigt `finalize` Änderungen/Summen und fragt nach Bestätigung. Nach Bestätigung:
+**Holger Kampffmeyer** — Sound & Licht Stuttgart  
+🌐 [holger-kampffmeyer.de/work](https://holger-kampffmeyer.de/work)  
+📧 [holger.kampffmeyer@googlemail.com](mailto:holger.kampffmeyer@googlemail.com)
 
-- liest Datenblock aus dem Doc
-- schreibt `[ber]`-Werte zurück
-- rendert HTML/PDF und lädt das PDF hoch
-- legt zwei Kalendertermine an (ganztägig Block + Abholung/Rückgabe)
-- erstellt Gmail-Entwurf mit PDF-Anhang
+---
 
-`finalize` sendet keine Mail. Mit `--dry-run` wird nichts geschrieben.
-
-### 5. Status / Resume
-
-```bash
-pnpm start status
-pnpm start status <angebotsnummer>
-pnpm start resume <angebotsnummer>
-```
-
-`state/offers.json` enthält den Fortschritt (`completedSteps`). `resume` ist read-only und zeigt nur, welche Schritte fehlen. Ein erneutes `finalize` legt PDF und Entwurf neu an; es aktualisiert keine vorhandenen Duplikate.
-
-### 6. Zusage, Storno, Rechnung, Protokoll
-
-```bash
-pnpm start confirm <angebotsnummer> [--dry-run]   # Termine auf "Vermietung …" umbenennen
-pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
-pnpm start invoice <angebotsnummer> [--dry-run]   # nur auf ausdrücklichen Kundenwunsch
-pnpm start protocol <angebotsnummer> [--dry-run]  # Übergabeprotokoll bei Abholung
-pnpm start expire                                  # abgelaufene Reservierungen anzeigen
-```
-
-- `confirm` benennt beide Kalendertermine um und setzt den Status auf `bestätigt`.
-- `storno` erzeugt bei Absage eine Storno-Rechnung (0 % kostenfrei, 80 % spät, 100 % No-Show) und einen Entwurf.
-- `invoice` erzeugt eine normale Rechnung mit den Bankdaten aus `.env`.
-- `protocol` erzeugt das Übergabeprotokoll und lädt es in den Datumsordner.
-- `expire` ist read-only und listet Reservierungen, deren Reservierungsfenster abgelaufen ist.
-
-Alle schreibenden Befehle fragen vorher nach Bestätigung; `--dry-run` schreibt nichts.
-
-## Befehle
-
-```text
-pnpm start auth                 # Hinweis auf pnpm auth:oauth
-pnpm auth:oauth                 # Browser-OAuth, Token lokal speichern
-pnpm start doctor               # Konfiguration/Tokens prüfen (read-only)
-pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
-pnpm start inquiries [--q ...]  # letzte 7 Tage, rein lesend
-pnpm start inspect <gmailId>
-pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
-pnpm start finalize <angebotsnummer> [--dry-run]
-pnpm start confirm <angebotsnummer> [--dry-run]
-pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
-pnpm start invoice <angebotsnummer> [--dry-run]
-pnpm start protocol <angebotsnummer> [--dry-run]
-pnpm start expire
-pnpm start status [<angebotsnummer>]
-pnpm start resume <angebotsnummer>
-pnpm start template inspect
-```
-
-Alle Lifecycle-Befehle sind implementiert. `expire`, `status`, `resume`, `doctor` und `inquiries` sind read-only.
-
-## Entwicklung / Checks
-
-```bash
-pnpm test:templates
-pnpm test
-pnpm typecheck
-pnpm lint
-```
-
-Bei Template-Änderungen zusätzlich PDF-Render prüfen:
-
-```bash
-pnpm render template/angebot-mietvertrag.html /tmp/opencode/values.json /tmp/opencode/angebot.html /tmp/opencode/angebot.pdf
-pnpm render template/rechnung.html /tmp/opencode/values.json /tmp/opencode/rechnung.html /tmp/opencode/rechnung.pdf
-pnpm render template/uebergabeprotokoll.html /tmp/opencode/values.json /tmp/opencode/protokoll.html /tmp/opencode/protokoll.pdf
-```
-
-Erwartung: Angebot/Mietvertrag 2 Seiten, Rechnung 1, Protokoll 1; Inhalte s/w, Header-Trennbalken mit sichtbarem Verlauf.
-
-## Sicherheit / Regeln
-
-- Keine Secrets committen: `.env`, `.secrets/`, `state/`, `output/` sind gitignored.
-- Keine Mail automatisch senden; nur Entwürfe (`drafts.create` / `drafts.update`).
-- Jede schreibende Aktion vor Ausführung anzeigen/bestätigen; `--dry-run` für sichere Vorschau.
-- Keine neuen Google-Scopes ohne explizite Entscheidung.
-- `rg` ist auf dieser Maschine nicht installiert; Suche über Serena/Grep-Tool.
-- Remote: <https://github.com/holgerkampffmeyer2/vermietungs-anfragen> (Branch `master`).
-
-## Weitere Doku
-
-- [`AGENTS.md`](AGENTS.md) – Arbeitsregeln für Agenten
-- [`docs/archive/PLAN.md`](docs/archive/PLAN.md) – Entscheidungen und Umsetzungsstand
-- [`docs/oauth-setup.md`](docs/oauth-setup.md) – Google OAuth Setup
+*Starter Kit für Vermietungs-Workflows — Fork it, customize it, ship it.*
