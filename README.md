@@ -12,6 +12,20 @@
 
 ---
 
+## ⚠️ Rechtlicher Hinweis
+
+**Dieses Repository enthält Code und Beispiel-Dokumente (Templates, Demo-PDFs) zu Demonstrations- und Ausbildungszwecken.**
+
+- Die enthaltenen Vertragsklauseln (Mietvertrag, Storno-Regeln, Haftung, etc.) sind **Beispieltexte** und **keine Rechtsberatung**.
+- Sie ersetzen **nicht** die Prüfung durch einen Rechtsanwalt oder Fachanwalt für Mietrecht.
+- Passe **alle Klauseln** zwingend an deine lokale Gesetzgebung (BGB, GewO, etc.) und dein Geschäftsmodell an.
+- Die Demo-Dokumente (`docs/assets/demo-*.pdf`) enthalten **Mock-Daten** (`Max Mustermann`, `Musterstraße 12`) und sind **keine echten Angebote oder Verträge**.
+- Nutzung auf **eigene Verantwortung**. Der Autor übernimmt **keine Haftung** für Schäden aus der Nutzung der Templates oder des Codes.
+
+[Mehr zu Anpassung & Rechtliches → `docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md)
+
+---
+
 ## Was es tut
 
 1. **`inquiries`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`)
