@@ -1,0 +1,13 @@
+Kalender-Termine für A-261202-01:
+
+1. GANZTÄGIGER BLOCK
+   Titel: Block Max Mustermann LD Systems MAUI 28 G3 + Zubehör
+   Datum: 05.12.2026 (ganztägig)
+   Beschreibung: Angebot A-261202-01
+
+2. ABHOLUNG / RÜCKGABE
+   Titel: Abholung/Rückgabe Max Mustermann LD Systems MAUI 28 G3 + Zubehör
+   Start: 05.12.2026T17:00:00+01:00
+   Ende: 06.12.2026T12:00:00+01:00
+   Zeitzone: Europe/Berlin
+   Beschreibung: Angebot A-261202-01 · Abholung und Rückgabe in Lagerstraße 5, 67890 Beispielort

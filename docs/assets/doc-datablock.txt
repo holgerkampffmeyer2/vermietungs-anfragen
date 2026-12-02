@@ -1,0 +1,27 @@
+DATEN (vom Tool gelesen)
+
+== EINGABE – bitte prüfen/ergänzen ==
+Angebotsnummer: A-261202-01
+Datum: 02.12.2026
+Kunde: Max Mustermann
+Kunde Adresse: Musterstraße 12, 12345 Musterstadt
+Abholdatum: 05.12.2026
+Abholuhrzeit: 17:00
+Rückgabedatum: 06.12.2026
+Rückgabuhrzeit: 12:00
+Abholort: Lagerstraße 5, 67890 Beispielort
+Kaution: 150,00 €
+
+== POSITIONEN – Netto ODER Brutto eintragen ==
+Positionen
+Beschreibung | Menge | Einheit | MwSt % | Netto | Brutto
+Mietgebühr LD Systems MAUI 28 G3 (2x Top + 1x Sub) | 1,00 | pauschal | 19 % | [ber] 109,24 € | 130,00 €
+Mietgebühr 2x Stativ + Kabel-Set | 1,00 | pauschal | 19 % | [ber] 25,21 € | 30,00 €
+
+== BERECHNET – [ber] nicht ändern ==
+Netto: [ber] 134,45 €
+MwSt Betrag: [ber] 25,55 €
+Mietpreis brutto: [ber] 160,00 €
+Bei Übergabe zu zahlen: [ber] 310,00 €
+
+ENDE DATEN

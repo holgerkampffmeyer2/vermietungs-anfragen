@@ -1,0 +1,16 @@
+pnpm start finalize A-261202-01 --dry-run
+
+Änderungen aus dem Google Doc:
+ - ABHOLORT: "Lagerstraße 5, 67890 Beispielort" → "Lagerstraße 5, 67890 Beispielort"
+
+Berechnete Summen:
+{
+  "nettoCents": 13445,
+  "mwstCents": 2555,
+  "bruttoCents": 16000,
+  "gesamtCents": 31000
+}
+
+Geplante Schritte: [ber]-Zellen im Doc, HTML/PDF, PDF-Upload, zwei Kalendertermine, Gmail-Entwurf.
+
+Dry-Run: es wurde nichts geschrieben.

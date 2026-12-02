@@ -1,0 +1,45 @@
+pnpm start offer --dry-run
+1. 1a237fa23054a8ad | 02.12.2026 | Neue Anfrage von soundundlicht-stuttgart.de | "Sound & Licht Stuttgart Kontaktformular" <notify@web3forms.com>
+Treffer wählen (0 = Abbruch) 1
+
+Geparste Anfrage:
+{
+  "source": "website",
+  "sender": "notify@web3forms.com",
+  "name": "Max Mustermann",
+  "email": "max@example.com",
+  "address": "Musterstraße 12, 12345 Musterstadt",
+  "technique": "LD Systems MAUI 28 G3",
+  "miettermin": "05.12.2026",
+  "positions": [{ "description": "LD Systems MAUI 28 G3", "grossCents": 13000 }]
+}
+
+Kundenname (Max Mustermann): Max Mustermann
+E-Mail (max@example.com): max@example.com
+Adresse (Musterstraße 12, 12345 Musterstadt): Musterstraße 12, 12345 Musterstadt
+Technik (LD Systems MAUI 28 G3): LD Systems MAUI 28 G3 + Zubehör
+Abholdatum (05.12.2026): 05.12.2026
+Abholuhrzeit (17:00): 17:00
+Rückgabedatum (06.12.2026): 06.12.2026
+Rückgabuhrzeit (12:00): 12:00
+
+Position 1 Beschreibung (Mietgebühr LD Systems MAUI 28 G3): Mietgebühr LD Systems MAUI 28 G3 (2x Top + 1x Sub)
+Position 1 brutto (Vorschlag 130,00 €): 130,00
+Position 2 Beschreibung (Mietgebühr 2x Stativ + Kabel-Set): Mietgebühr 2x Stativ + Kabel-Set
+Position 2 brutto: 30,00
+
+Review:
+{
+  "number": "A-261202-01",
+  "name": "Max Mustermann",
+  "address": "Musterstraße 12, 12345 Musterstadt",
+  "pickupDate": "05.12.2026",
+  "pickupTime": "17:00",
+  "returnDate": "06.12.2026",
+  "returnTime": "12:00",
+  "totals": { "nettoCents": 13445, "mwstCents": 2555, "bruttoCents": 16000, "gesamtCents": 31000 }
+}
+
+Geplante Schritte: Drive-Ordner, Google Doc mit Datenblock, State. Keine PDF, kein Entwurf, keine Termine.
+
+Dry-Run: es wurde nichts geschrieben.
