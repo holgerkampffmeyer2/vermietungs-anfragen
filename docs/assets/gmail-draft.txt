@@ -1,4 +1,4 @@
-From: holger.kampffmeyer+dj@gmail.com
+From: max@mustervermietung.de
 To: max@example.com
 Subject: Angebot für LD Systems MAUI 28 G3 + Zubehör
 Content-Type: multipart/mixed; boundary="----offer..."
@@ -14,7 +14,7 @@ Abholung: 05.12.2026 17:00 Uhr, Rückgabe: 06.12.2026 12:00 Uhr.
 Wenn das so passt, gib mir kurz Bescheid. Bezahlung und Einweisung machen wir dann am Abholtag – Barzahlung, PayPal oder Echtzeitüberweisung sind möglich.
 
 Viele Grüße
-Holger
+Max
 
 ------offer...
 Content-Type: application/pdf; name="A-261202-01.pdf"

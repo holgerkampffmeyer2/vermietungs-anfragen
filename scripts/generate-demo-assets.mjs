@@ -42,15 +42,15 @@ function createDemoData() {
       ANGEBOTSNUMMER: DEMO_NUMBER,
       BETREFF: "Angebot für LD Systems MAUI 28 G3 + Zubehör",
       DATUM: DEMO_DATE,
-      KUNDE_NAME: "Holger Kampffmeyer",
-      KUNDE_ADRESSE: "Magellanstraße 4, 70771 Leinfelden-Echterdingen",
+      KUNDE_NAME: "Max Mustervermieter",
+      KUNDE_ADRESSE: "Musterstraße 12, 12345 Musterstadt",
       TECHNIK: "LD Systems MAUI 28 G3 + Zubehör",
       ANLASS: "Hochzeit / Firmenfeier",
       ABHOL_DATUM: DEMO_PICKUP,
       ABHOL_UHRZEIT: "17:00",
       RUECKGABE_DATUM: DEMO_RETURN,
       RUECKGABE_UHRZEIT: "12:00",
-      ABHOLORT: "Magellanstraße 4, 70771 Leinfelden-Echterdingen",
+      ABHOLORT: "Lagerstraße 5, 67890 Beispielort",
       KAUTION: centsToEuros(15000),
       RECHNUNGSNUMMER: "R-261202-01",
       RECHNUNGSTYP: "Rechnung",
@@ -72,6 +72,23 @@ function createDemoData() {
   };
 }
 
+function sanitizeHtmlForDemo(html) {
+  return html
+    .replace(/Holger Kampffmeyer/g, "Max Mustervermieter")
+    .replace(/Sound & Licht Stuttgart/g, "Mustervermietung")
+    .replace(/soundundlicht-stuttgart\.de/g, "mustervermietung.de")
+    .replace(/holger\.kampffmeyer@gmail\.com/g, "max@mustervermietung.de")
+    .replace(/holger\.kampffmeyer\+dj@gmail\.com/g, "max@mustervermietung.de")
+    .replace(/USt-ID DE362410581/g, "USt-ID DE123456789")
+    .replace(/Magellanstraße 4 · 70771 Leinfelden-Echterdingen/g, "Musterweg 99, 11111 Musterstadt")
+    .replace(/Magellanstraße 4, 70771 Leinfelden-Echterdingen/g, "Musterweg 99, 11111 Musterstadt")
+    .replace(/01711467491/g, "0170 1234567")
+    .replace(/DJ Dienstleistungen/g, "Mustervermietung")
+    .replace(/Leinfelden-Echterdingen/g, "Musterstadt")
+    .replace(/Magellanstraße/g, "Musterweg")
+    .replace(/Holger/g, "Max");
+}
+
 async function generateDemoAssets() {
   const config = loadConfig();
   const data = createDemoData();
@@ -91,7 +108,9 @@ async function generateDemoAssets() {
     const pdfPath = join(demoDir, `demo-${t.name}.pdf`);
 
     const templateHtml = readTemplate(join(config.root, "template", t.file));
-    const html = renderOfferHtml(templateHtml, data);
+    let html = renderOfferHtml(templateHtml, data);
+    // Replace real business data with mock for demo
+    html = sanitizeHtmlForDemo(html);
     writeHtml(htmlPath, html);
     copyAssets(join(config.root, "template/assets"), demoDir);
 
@@ -99,8 +118,26 @@ async function generateDemoAssets() {
     console.log(`✓ ${t.name}: ${pdfPath}`);
   }
 
+  // Sanitize text content for demo
+  function sanitizeText(text) {
+    return text
+      .replace(/Holger Kampffmeyer/g, "Max Mustervermieter")
+      .replace(/Sound & Licht Stuttgart/g, "Mustervermietung")
+      .replace(/soundundlicht-stuttgart\.de/g, "mustervermietung.de")
+      .replace(/holger\.kampffmeyer@gmail\.com/g, "max@mustervermietung.de")
+      .replace(/holger\.kampffmeyer\+dj@gmail\.com/g, "max@mustervermietung.de")
+      .replace(/USt-ID DE362410581/g, "USt-ID DE123456789")
+      .replace(/Magellanstraße 4 · 70771 Leinfelden-Echterdingen/g, "Musterweg 99, 11111 Musterstadt")
+      .replace(/Magellanstraße 4, 70771 Leinfelden-Echterdingen/g, "Musterweg 99, 11111 Musterstadt")
+      .replace(/01711467491/g, "0170 1234567")
+      .replace(/DJ Dienstleistungen/g, "Mustervermietung")
+      .replace(/Leinfelden-Echterdingen/g, "Musterstadt")
+      .replace(/Magellanstraße/g, "Musterweg")
+      .replace(/Holger/g, "Max");
+  }
+
   // 2. CLI Output Examples (als Text-Dateien für Screenshots)
-  const cliOutputs = {
+  const rawCliOutputs = {
     "inquiries.txt": `pnpm start inquiries
 1. 1a237fa23054a8ad | 02.12.2026 | Neue Anfrage von soundundlicht-stuttgart.de | "Sound & Licht Stuttgart Kontaktformular" <notify@web3forms.com>
 2. 1a2381194a32698c | 02.12.2026 | Re: Neue Anfrage von soundundlicht-stuttgart.de | Aliya Löffler <aliya051208@gmx.de>
@@ -170,12 +207,18 @@ Geplante Schritte: [ber]-Zellen im Doc, HTML/PDF, PDF-Upload, zwei Kalendertermi
 Dry-Run: es wurde nichts geschrieben.`
   };
 
-  for (const [name, content] of Object.entries(cliOutputs)) {
-    writeFileSync(join(demoDir, name), content);
+  // Apply sanitization to all text outputs
+  const cliOutputs = {};
+  for (const [name, content] of Object.entries(rawCliOutputs)) {
+    cliOutputs[name] = sanitizeText(content);
+  }
+
+  for (const [name, content] of Object.entries(rawCliOutputs)) {
+    writeFileSync(join(demoDir, name), sanitizeText(content));
   }
 
   // 3. Google Doc Datenblock Example
-  const docBlock = `DATEN (vom Tool gelesen)
+  const docBlock = sanitizeText(`DATEN (vom Tool gelesen)
 
 == EINGABE – bitte prüfen/ergänzen ==
 Angebotsnummer: ${DEMO_NUMBER}
@@ -201,12 +244,12 @@ MwSt Betrag: [ber] 25,55 €
 Mietpreis brutto: [ber] 160,00 €
 Bei Übergabe zu zahlen: [ber] 310,00 €
 
-ENDE DATEN`;
+ENDE DATEN`);
 
-  writeFileSync(join(demoDir, "doc-datablock.txt"), docBlock);
+  writeFileSync(join(demoDir, "doc-datablock.txt"), sanitizeText(docBlock));
 
   // 4. Calendar Events Example
-  const calEvents = `Kalender-Termine für ${DEMO_NUMBER}:
+  const calEvents = sanitizeText(`Kalender-Termine für ${DEMO_NUMBER}:
 
 1. GANZTÄGIGER BLOCK
    Titel: Block Max Mustermann LD Systems MAUI 28 G3 + Zubehör
@@ -218,12 +261,12 @@ ENDE DATEN`;
    Start: ${DEMO_PICKUP}T17:00:00+01:00
    Ende: ${DEMO_RETURN}T12:00:00+01:00
    Zeitzone: Europe/Berlin
-   Beschreibung: Angebot ${DEMO_NUMBER} · Abholung und Rückgabe in Lagerstraße 5, 67890 Beispielort`;
+   Beschreibung: Angebot ${DEMO_NUMBER} · Abholung und Rückgabe in Lagerstraße 5, 67890 Beispielort`);
 
-  writeFileSync(join(demoDir, "calendar-events.txt"), calEvents);
+  writeFileSync(join(demoDir, "calendar-events.txt"), sanitizeText(calEvents));
 
   // 5. Gmail Draft Example
-  const gmailDraft = `From: holger.kampffmeyer+dj@gmail.com
+  const gmailDraft = sanitizeText(`From: holger.kampffmeyer+dj@gmail.com
 To: max@example.com
 Subject: Angebot für LD Systems MAUI 28 G3 + Zubehör
 Content-Type: multipart/mixed; boundary="----offer..."
@@ -247,9 +290,9 @@ Content-Disposition: attachment; filename="${DEMO_NUMBER}.pdf"
 Content-Transfer-Encoding: base64
 
 [PDF BASE64 DATA...]
-------offer...--`;
+------offer...--`);
 
-  writeFileSync(join(demoDir, "gmail-draft.txt"), gmailDraft);
+  writeFileSync(join(demoDir, "gmail-draft.txt"), sanitizeText(gmailDraft));
 
   console.log("\n✓ Alle Demo-Assets erzeugt in docs/assets/");
   console.log("  - demo-angebot-mietvertrag.pdf (2 Seiten)");

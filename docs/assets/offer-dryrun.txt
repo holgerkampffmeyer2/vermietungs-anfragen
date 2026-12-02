@@ -1,5 +1,5 @@
 pnpm start offer --dry-run
-1. 1a237fa23054a8ad | 02.12.2026 | Neue Anfrage von soundundlicht-stuttgart.de | "Sound & Licht Stuttgart Kontaktformular" <notify@web3forms.com>
+1. 1a237fa23054a8ad | 02.12.2026 | Neue Anfrage von mustervermietung.de | "Mustervermietung Kontaktformular" <notify@web3forms.com>
 Treffer wählen (0 = Abbruch) 1
 
 Geparste Anfrage:
