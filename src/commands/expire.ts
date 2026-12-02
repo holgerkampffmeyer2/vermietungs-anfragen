@@ -4,7 +4,7 @@ import { parseGermanDate, todayGerman, formatGermanDate } from "../util/date.js"
 
 export async function commandExpire(_args: unknown, config: AppConfig): Promise<void> {
   const today = todayGerman();
-  const offers = loadOffers(config.paths.state).filter((o) => o.status === "angebot" || o.status === "vorbereitet");
+  const offers = (await loadOffers(config.paths.state)).filter((o) => o.status === "angebot" || o.status === "vorbereitet");
   const expired = offers.filter((o) => {
     const pickup = o.offerData?.fields.ABHOL_DATUM ?? o.inquiry.pickupDate;
     const d = parseGermanDate(pickup);

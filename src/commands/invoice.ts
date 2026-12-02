@@ -21,7 +21,7 @@ function invoiceNumber(offerNumber: string): string {
 export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<void> {
   const number = args.positionals[0];
   if (!number) throw new Error("Verwendung: invoice <angebotsnummer> [--dry-run]");
-  const offer = loadOffers(config.paths.state).find((e) => e.number === number);
+  const offer = (await loadOffers(config.paths.state)).find((e) => e.number === number);
   if (!offer?.offerData) throw new Error(`Angebot ${number} nicht gefunden oder ohne Angebotsdaten`);
   const missingBank = [config.env.BANK_NAME, config.env.BANK_IBAN, config.env.BANK_BIC].filter((v) => !v);
   if (missingBank.length > 0) throw new Error("Bankdaten fehlen in .env: BANK_NAME/BANK_IBAN/BANK_BIC");
@@ -87,6 +87,6 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
   offer.invoiceNumber = invNr;
   offer.status = "rechnung";
   markStep(offer, "invoice");
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
   console.log(`\nRechnung erstellt: ${pdfPath} · Drive ${fileId} · Entwurf ${draftId}`);
 }

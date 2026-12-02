@@ -17,7 +17,7 @@ import { parseGermanDate, todayGerman } from "../util/date.js";
 export async function commandStorno(args: CliArgs, config: AppConfig): Promise<void> {
   const number = args.positionals[0];
   if (!number) throw new Error("Verwendung: storno <angebotsnummer> [--grund ...] [--dry-run]");
-  const offer = loadOffers(config.paths.state).find((e) => e.number === number);
+  const offer = (await loadOffers(config.paths.state)).find((e) => e.number === number);
   if (!offer?.offerData) throw new Error(`Angebot ${number} nicht gefunden oder ohne Angebotsdaten`);
   const missingBank = [config.env.BANK_NAME, config.env.BANK_IBAN, config.env.BANK_BIC].filter((v) => !v);
   if (missingBank.length > 0) throw new Error("Bankdaten fehlen in .env: BANK_NAME/BANK_IBAN/BANK_BIC");
@@ -31,7 +31,7 @@ export async function commandStorno(args: CliArgs, config: AppConfig): Promise<v
   const rateText = await ask(`Stornosatz (0 = kostenfrei, ${config.config.cancellation.lateFeeRate} = spät, ${config.config.cancellation.noShowRate} = No-Show)`, String(defaultRate));
   const rate = Number(rateText.replace(",", "."));
   if (!Number.isFinite(rate) || rate < 0 || rate > 1) throw new Error(`Ungültiger Stornosatz: ${rateText}`);
-  if (rate === 0) { console.log("Kostenfreie Stornierung: keine Storno-Rechnung."); if (!isDryRun(args) && await confirm("Status auf storniert setzen?")) { offer.status="storniert"; upsertOffer(config.paths.state, offer); } return; }
+  if (rate === 0) { console.log("Kostenfreie Stornierung: keine Storno-Rechnung."); if (!isDryRun(args) && await confirm("Status auf storniert setzen?")) { offer.status="storniert"; await upsertOffer(config.paths.state, offer); } return; }
 
   const bruttoCents = Math.round(data.totals.bruttoCents * rate);
   const nettoCents = netFromGross(bruttoCents, config.vatBasisPoints);
@@ -77,6 +77,6 @@ export async function commandStorno(args: CliArgs, config: AppConfig): Promise<v
   mirrorPdfLocally(folder.localPath, pdfPath, `${invNr}.pdf`);
   const gmail = gmailClient(auth);
   const draftId = await createDraftWithPdf(gmail, { from: config.env.GMAIL_USER, to: offer.inquiry.email, subject: `Storno-Rechnung ${invNr} – ${data.fields.TECHNIK}`, body: [`Hallo ${data.fields.KUNDE_NAME},`,``,`anbei erhalten Sie die Storno-Rechnung ${invNr} über ${values.GESAMT} (${Math.round(rate*100)} % des Mietpreises).`,`Grund: ${reason}`,``,`Mit freundlichen Grüßen`,`Holger Kampffmeyer`].join("\n"), attachmentName: `${invNr}.pdf`, attachment: pdf });
-  offer.invoiceNumber = invNr; offer.status = "storniert"; markStep(offer, "storno"); upsertOffer(config.paths.state, offer);
+  offer.invoiceNumber = invNr; offer.status = "storniert"; markStep(offer, "storno"); await upsertOffer(config.paths.state, offer);
   console.log(`\nStorno erstellt: ${pdfPath} · Drive ${fileId} · Entwurf ${draftId}`);
 }

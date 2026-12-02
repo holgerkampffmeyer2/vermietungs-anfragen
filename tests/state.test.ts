@@ -8,16 +8,16 @@ const now = new Date("2026-11-22T10:00:00.000Z");
 const dir = mkdtempSync(join(tmpdir(), "angebote-counter-"));
 
 describe("Angebotsnummer", () => {
-  it("erhöht den Zähler nur bei persistierender Vergabe", () => {
+  it("erhöht den Zähler nur bei persistierender Vergabe", async () => {
     const path = join(dir, "counter.json");
-    expect(nextOfferNumber(path, now, false)).toBe("A-261122-01");
+    expect(await nextOfferNumber(path, now, false)).toBe("A-261122-01");
     expect(existsSync(path)).toBe(false);
 
     writeFileSync(path, JSON.stringify({ date: "261122", last: 4 }));
-    expect(nextOfferNumber(path, now, false)).toBe("A-261122-05");
+    expect(await nextOfferNumber(path, now, false)).toBe("A-261122-05");
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ date: "261122", last: 4 });
 
-    expect(nextOfferNumber(path, now)).toBe("A-261122-05");
+    expect(await nextOfferNumber(path, now)).toBe("A-261122-05");
     expect(JSON.parse(readFileSync(path, "utf8"))).toEqual({ date: "261122", last: 5 });
   });
 });

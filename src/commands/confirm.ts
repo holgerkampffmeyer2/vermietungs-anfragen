@@ -13,7 +13,7 @@ function title(template: string, mieter: string, technik: string): string {
 export async function commandConfirm(args: CliArgs, config: AppConfig): Promise<void> {
   const number = args.positionals[0];
   if (!number) throw new Error("Verwendung: confirm <angebotsnummer> [--dry-run]");
-  const offer = loadOffers(config.paths.state).find((e) => e.number === number);
+  const offer = (await loadOffers(config.paths.state)).find((e) => e.number === number);
   if (!offer) throw new Error(`Angebot ${number} nicht gefunden`);
   if (!offer.offerData) throw new Error(`Angebot ${number} hat keine Angebotsdaten`);
   const data = offer.offerData;
@@ -34,6 +34,6 @@ export async function commandConfirm(args: CliArgs, config: AppConfig): Promise<
   if (offer.calendarAllDayEventId) await patchEventSummary(cal, calendarId, offer.calendarAllDayEventId, blockTitle);
   if (offer.calendarPickupReturnEventId) await patchEventSummary(cal, calendarId, offer.calendarPickupReturnEventId, prTitle);
   offer.status = "bestätigt";
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
   console.log(`\nBestätigt: ${number}`);
 }

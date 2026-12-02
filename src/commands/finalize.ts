@@ -41,7 +41,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
     throw new Error("Verwendung: finalize <angebotsnummer> [--dry-run]");
   }
 
-  const offer = loadOffers(config.paths.state).find((entry) => entry.number === number);
+  const offer = (await loadOffers(config.paths.state)).find((entry) => entry.number === number);
   if (!offer) {
     throw new Error(`Angebot ${number} nicht gefunden`);
   }
@@ -78,7 +78,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   offer.offerData = data;
   offer.dataBlock = serializeDataBlock(data, config.schema);
   markStep(offer, Step.DOC_DATA);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   const rawBlock = extractDataBlock(text, config.schema);
   if (rawBlock) {
@@ -91,7 +91,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
       updatedBlock
     );
     markStep(offer, Step.DOC_WRITE_BACK);
-    upsertOffer(config.paths.state, offer);
+    await upsertOffer(config.paths.state, offer);
   }
 
   const htmlPath = join(config.paths.output, `${number}.html`);
@@ -100,7 +100,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   copyAssets(join(config.root, "template/assets"), config.paths.output);
   const pdf = await renderPdf(htmlPath, pdfPath, config.paths.playwrightProject);
   markStep(offer, Step.PDF);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   const drive = driveClient(auth);
   const folder = offer.driveFolderId && offer.driveFolderPath
@@ -111,7 +111,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   offer.pdfId = await uploadPdf(drive, folder.id, `${number}.pdf`, pdf);
   offer.pdfLocalPath = mirrorPdfLocally(folder.localPath, pdfPath, `${number}.pdf`) ?? undefined;
   markStep(offer, Step.PDF_UPLOAD);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   const calendar = calendarClient(auth);
   const calendarId = config.env.CALENDAR_ID;
@@ -124,13 +124,13 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
     calendar, calendarId, calendarConfig, data, offer.calendarAllDayEventId
   );
   markStep(offer, Step.CALENDAR_BLOCK);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   offer.calendarPickupReturnEventId = await createPickupReturnEvent(
     calendar, calendarId, calendarConfig, data, offer.calendarPickupReturnEventId
   );
   markStep(offer, Step.CALENDAR_PICKUP_RETURN);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   const gmail = gmailClient(auth);
   offer.draftId = await createDraftWithPdf(gmail, {
@@ -155,7 +155,7 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
 
   offer.status = "angebot";
   offer.finalizedAt = new Date().toISOString();
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   console.log(`\nFertig: ${number} · PDF ${offer.pdfLocalPath ?? pdfPath} · Entwurf ${offer.draftId}`);
 }

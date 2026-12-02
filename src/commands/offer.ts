@@ -113,7 +113,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     });
   }
 
-  const number = nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));
+  const number = await nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));
   const data: OfferData = {
     fields: {
       ANGEBOTSNUMMER: number,
@@ -180,7 +180,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     return;
   }
 
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
   markStep(offer, Step.STATE);
 
   const drive = driveClient(auth);
@@ -188,7 +188,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   offer.driveFolderId = folder.id;
   offer.driveFolderPath = folder.path;
   markStep(offer, Step.FOLDER);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   const html = renderOfferHtml(readTemplate(config.paths.template), data);
   writeHtml(join(config.paths.output, `${number}.html`), html);
@@ -197,12 +197,12 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   const docName = `Ang-${fileName(name)}-${fileName(technique)}-${pickupDate}`;
   offer.docId = await createDocFromHtml(drive, folder.id, docName, html);
   markStep(offer, Step.DOC);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   const docs = docsClient(auth);
   offer.docRevisionId = await insertTextAtStart(docs, offer.docId, offer.dataBlock ?? "");
   markStep(offer, Step.DATA_BLOCK);
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
 
   console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokaler Spiegel deaktiviert)"}`);
   console.log(`Bereit: https://docs.google.com/document/d/${offer.docId}/edit`);

@@ -117,7 +117,7 @@ async function main(): Promise<void> {
       await commandFinalize(args, config);
       break;
     case "status": {
-      const offers = loadOffers(config.paths.state);
+      const offers = await loadOffers(config.paths.state);
       const selected = args.positionals[0];
       for (const offer of selected ? offers.filter((entry) => entry.number === selected) : offers) {
         console.log(`${offer.number} | ${offer.status} | ${offer.completedSteps.join(",") || "keine Schritte"}`);
@@ -126,7 +126,7 @@ async function main(): Promise<void> {
     }
     case "resume": {
       const number = args.positionals[0];
-      const offer = loadOffers(config.paths.state).find((entry) => entry.number === number);
+      const offer = (await loadOffers(config.paths.state)).find((entry) => entry.number === number);
       if (!offer) {
         throw new Error(`Angebot ${number ?? "?"} nicht gefunden`);
       }

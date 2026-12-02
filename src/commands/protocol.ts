@@ -14,7 +14,7 @@ import { loadOffers, markStep, upsertOffer } from "../state.js";
 export async function commandProtocol(args: CliArgs, config: AppConfig): Promise<void> {
   const number = args.positionals[0];
   if (!number) throw new Error("Verwendung: protocol <angebotsnummer> [--dry-run]");
-  const offer = loadOffers(config.paths.state).find((e) => e.number === number);
+  const offer = (await loadOffers(config.paths.state)).find((e) => e.number === number);
   if (!offer?.offerData) throw new Error(`Angebot ${number} nicht gefunden oder ohne Angebotsdaten`);
 
   const data = offer.offerData;
@@ -41,6 +41,6 @@ export async function commandProtocol(args: CliArgs, config: AppConfig): Promise
   offer.protocolPdfId = await uploadPdf(drive, folder.id, `${number}-uebergabeprotokoll.pdf`, pdf);
   mirrorPdfLocally(folder.localPath, pdfPath, `${number}-uebergabeprotokoll.pdf`);
   markStep(offer, "protocol");
-  upsertOffer(config.paths.state, offer);
+  await upsertOffer(config.paths.state, offer);
   console.log(`\nProtokoll erstellt: ${pdfPath} · Drive ${offer.protocolPdfId}`);
 }
