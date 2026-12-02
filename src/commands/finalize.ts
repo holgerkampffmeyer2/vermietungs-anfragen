@@ -139,14 +139,13 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
     body: [
       `Hallo ${data.fields.KUNDE_NAME},`,
       "",
-      `anbei erhalten Sie das Angebot ${number} für ${data.fields.TECHNIK}.`,
-      `Anmietung: ${data.fields.ABHOL_DATUM} ${data.fields.ABHOL_UHRZEIT} Uhr`,
-      `Rückgabe: ${data.fields.RUECKGABE_DATUM} ${data.fields.RUECKGABE_UHRZEIT} Uhr`,
+      `anbei das Angebot ${number} für ${data.fields.TECHNIK}.`,
+      `Abholung: ${data.fields.ABHOL_DATUM} ${data.fields.ABHOL_UHRZEIT} Uhr, Rückgabe: ${data.fields.RUECKGABE_DATUM} ${data.fields.RUECKGABE_UHRZEIT} Uhr.`,
       "",
-      "Das Angebot ist unverbindlich und reserviert die Technik vorläufig. Der Mietvertrag kommt ausschließlich bei Abholung vor Ort durch Übergabe und Zahlung zustande; eine Überweisung vorab gilt nur als Vorauszahlung.",
+      "Wenn das so passt, gib mir kurz Bescheid. Bezahlung und Einweisung machen wir dann am Abholtag – Barzahlung, PayPal oder Echtzeitüberweisung sind möglich.",
       "",
-      "Mit freundlichen Grüßen",
-      "Holger Kampffmeyer"
+      "Viele Grüße",
+      "Holger"
     ].join("\n"),
     attachmentName: `${number}.pdf`,
     attachment: pdf
