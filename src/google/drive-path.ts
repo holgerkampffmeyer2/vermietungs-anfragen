@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { formatDateFolder } from "../util/date.js";
 
 export interface ParsedDrivePath {
   raw: string;
@@ -40,14 +41,8 @@ export function parseDrivePath(value: string): ParsedDrivePath {
   return { raw, canonical, mount, apiSegments, driveLetter };
 }
 
-export function formatDateFolder(germanDate: string, format = "dd.MM.yyyy"): string {
-  const match = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(germanDate.trim());
-  if (!match) {
-    throw new Error(`Ungültiges Datum für Datumsordner: ${germanDate}`);
-  }
-  const values: Record<string, string> = { dd: match[1], MM: match[2], yyyy: match[3] };
-  return format.replace(/dd|MM|yyyy/g, (token) => values[token]);
-}
+// Re-export from util/date for backwards compatibility
+export { formatDateFolder };
 
 export function joinDrivePath(value: string, segment: string): string {
   const canonical = parseDrivePath(value).canonical;

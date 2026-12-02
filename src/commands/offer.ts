@@ -19,25 +19,7 @@ import { copyAssets, readTemplate, writeHtml } from "../pdf.js";
 import { ask, confirm } from "../prompt.js";
 import { markStep, nextOfferNumber, upsertOffer } from "../state.js";
 import { Step } from "../steps.js";
-
-function germanDate(date: Date): string {
-  return [date.getDate(), date.getMonth() + 1, date.getFullYear()]
-    .map((part) => String(part).padStart(2, "0"))
-    .join(".");
-}
-
-function addDays(german: string, days: number): string {
-  const [day, month, year] = german.split(".").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day + days));
-  return [date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCFullYear()]
-    .map((part) => String(part).padStart(2, "0"))
-    .join(".");
-}
-
-function gmailDate(german: string): string {
-  const [day, month, year] = german.split(".").map(Number);
-  return `${year}/${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
-}
+import { addDays, formatGermanDate, gmailDate, germanToIso } from "../util/date.js";
 
 function buildQuery(args: CliArgs, config: AppConfig): string {
   const parts: string[] = [];
@@ -136,7 +118,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     fields: {
       ANGEBOTSNUMMER: number,
       BETREFF: `Angebot für ${technique}`,
-      DATUM: germanDate(new Date()),
+      DATUM: formatGermanDate(new Date()),
       KUNDE_NAME: name,
       KUNDE_ADRESSE: address,
       TECHNIK: technique,

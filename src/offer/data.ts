@@ -9,6 +9,7 @@ import {
   priceFromInput,
   totalsFor
 } from "./pricing.js";
+import { isValidGermanDate, isValidTime } from "../util/date.js";
 
 export interface FieldRule {
   key: OfferFieldKey;
@@ -58,9 +59,6 @@ interface ParsedRow {
   grossText: string;
 }
 
-const DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/;
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-
 function emptyFields(schema: TemplateMap): OfferFieldValues {
   return Object.fromEntries(schema.fields.map((field) => [field.key, ""])) as OfferFieldValues;
 }
@@ -70,16 +68,6 @@ function applyDerivedFields(fields: OfferFieldValues, positionen: PricedPosition
   fields.TECHNIK = technik;
   fields.BETREFF = technik ? `Angebot für ${technik}` : "";
   fields.ANLASS = "";
-}
-
-function validDate(value: string): boolean {
-  const match = DATE.exec(value.trim());
-  if (!match) {
-    return false;
-  }
-  const [, day, month, year] = match.map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCDate() === day && date.getUTCMonth() === month - 1 && date.getUTCFullYear() === year;
 }
 
 function validateFields(fields: OfferFieldValues, schema: TemplateMap): string[] {
@@ -93,10 +81,10 @@ function validateFields(fields: OfferFieldValues, schema: TemplateMap): string[]
     if (value === "") {
       continue;
     }
-    if (rule.format === "date" && !validDate(value)) {
+    if (rule.format === "date" && !isValidGermanDate(value)) {
       errors.push(`${rule.label} muss im Format TT.MM.JJJJ sein: "${value}"`);
     }
-    if (rule.format === "time" && !TIME.test(value)) {
+    if (rule.format === "time" && !isValidTime(value)) {
       errors.push(`${rule.label} muss im Format HH:MM sein: "${value}"`);
     }
     if (rule.format === "euro" && eurosToCents(value) === null) {

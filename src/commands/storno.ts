@@ -12,13 +12,7 @@ import { escapeHtml } from "../offer/render.js";
 import { copyAssets, readTemplate, renderPdf, writeHtml } from "../pdf.js";
 import { ask, confirm } from "../prompt.js";
 import { loadOffers, markStep, upsertOffer } from "../state.js";
-
-function parseGermanDate(value: string): Date | null {
-  const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(value);
-  if (!m) return null;
-  return new Date(Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1])));
-}
-function germanNow(): string { const d=new Date(); return [d.getDate(),d.getMonth()+1,d.getFullYear()].map(n=>String(n).padStart(2,"0")).join("."); }
+import { parseGermanDate, todayGerman } from "../util/date.js";
 
 export async function commandStorno(args: CliArgs, config: AppConfig): Promise<void> {
   const number = args.positionals[0];
@@ -57,7 +51,7 @@ export async function commandStorno(args: CliArgs, config: AppConfig): Promise<v
   const values: Record<string, string> = {
     RECHNUNGSNUMMER: invNr, RECHNUNGSTYP: "Storno-Rechnung",
     RECHNUNG_LEAD: `anbei erhalten Sie die Storno-Rechnung aufgrund von: ${reason}.`,
-    RECHNUNGSDATUM: germanNow(), LEISTUNGSDATUM: data.fields.ABHOL_DATUM,
+    RECHNUNGSDATUM: todayGerman(), LEISTUNGSDATUM: data.fields.ABHOL_DATUM,
     ANGEBOTSNUMMER: data.fields.ANGEBOTSNUMMER, KUNDE_NAME: data.fields.KUNDE_NAME,
     KUNDE_ADRESSE: data.fields.KUNDE_ADRESSE, TECHNIK: data.fields.TECHNIK, POSITIONEN: rows,
     NETTO: centsToEuros(nettoCents), MWST_BETRAG: centsToEuros(mwstCents), GESAMT: centsToEuros(bruttoCents),
