@@ -10,6 +10,7 @@ export function gmailClient(auth: GoogleAuth): Gmail {
 
 export interface MailHit {
   id: string;
+  threadId: string;
   subject: string;
   sender: string;
   date: string;
@@ -30,6 +31,7 @@ export async function searchInquiries(gmail: Gmail, query: string, maxResults = 
       const headers = message.data.payload?.headers ?? [];
       hits.push({
         id,
+        threadId: message.data.threadId ?? "",
         subject: header(headers, "subject"),
         sender: header(headers, "from"),
         date: header(headers, "date"),
@@ -75,6 +77,43 @@ function encodeHeader(value: string): string {
   return /[^\x20-\x7e]/.test(value)
     ? `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`
     : value;
+}
+
+export interface ThreadMessage {
+  id: string;
+  sender: string;
+  date: string;
+  body: string;
+  subject: string;
+  isFromMe: boolean;
+}
+
+export async function getThreadMessages(gmail: Gmail, threadId: string): Promise<ThreadMessage[]> {
+  return withRetry(async () => {
+    const response = await gmail.users.threads.get({ userId: "me", id: threadId, format: "full" });
+    const messages = response.data.messages ?? [];
+    const profile = await gmail.users.getProfile({ userId: "me" });
+    const myEmail = profile.data.emailAddress?.toLowerCase() ?? "";
+    return messages.map((message) => {
+      const payload = message.payload;
+      const headers = payload?.headers ?? [];
+      let body = payload?.body?.data ?? "";
+      if (!body && payload?.parts) {
+        const part = payload.parts.find((candidate) => candidate.mimeType === "text/html")
+          ?? payload.parts.find((candidate) => candidate.mimeType === "text/plain");
+        body = part?.body?.data ?? "";
+      }
+      const sender = header(headers, "from").toLowerCase();
+      return {
+        id: message.id ?? "",
+        sender: header(headers, "from"),
+        date: header(headers, "date"),
+        subject: header(headers, "subject"),
+        body: Buffer.from(body, "base64url").toString("utf8"),
+        isFromMe: sender.includes(myEmail)
+      };
+    }).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, undefined, { retries: 3 });
 }
 
 export interface DraftInput {

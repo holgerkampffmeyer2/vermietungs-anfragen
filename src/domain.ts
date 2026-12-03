@@ -53,6 +53,8 @@ export interface PricedPosition {
   netCents: number;
   grossCents: number;
   priceInput: "net" | "gross" | "both";
+  /** Optionale Unterpositionen für die Detail-Anzeige in der Tabelle */
+  subItems?: string[];
 }
 
 export interface OfferTotals {

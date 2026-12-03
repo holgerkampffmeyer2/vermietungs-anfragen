@@ -14,6 +14,8 @@ import { centsToEuros, eurosToCents, netFromGross, totalsFor } from "../offer/pr
 import { renderOfferHtml } from "../offer/render.js";
 import { defaultTimes } from "../offer/times.js";
 import { parseWebsiteMail } from "../parse/website.js";
+import { parseConversation } from "../parse/conversation.js";
+import { getThreadMessages } from "../google/gmail.js";
 import { copyAssets, readTemplate, writeHtml } from "../pdf.js";
 import { ask, confirm } from "../prompt.js";
 import { markStep, nextOfferNumber, upsertOffer } from "../state.js";
@@ -65,16 +67,36 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     return;
   }
 
-  const mail = await readMessage(gmail, selected.id);
-  const parsed = parseWebsiteMail(mail.body, mail.sender, mail.subject);
-  console.log("\nGeparste Anfrage:", JSON.stringify(parsed, null, 2));
+  // Vollständigen Thread laden und parsen
+  const threadMessages = selected.threadId
+    ? await getThreadMessages(gmail, selected.threadId)
+    : [{ sender: selected.sender, date: selected.date, subject: selected.subject, body: (await readMessage(gmail, selected.id)).body, isFromMe: false }];
+  
+  const conversation = parseConversation(threadMessages);
+  const parsed = conversation.inquiry;
+  
+  console.log("\nGeparste Anfrage (Basis-Formular):", JSON.stringify(parsed, null, 2));
+  if (conversation.subItems.length > 0) {
+    console.log("\nGefundene Teilpositionen aus Verlauf:");
+    conversation.subItems.forEach((item, i) => console.log(`  ${i + 1}. ${item}`));
+  }
+  if (conversation.agreedPrice) {
+    console.log(`\nVereinbarter Preis aus Verlauf: ${centsToEuros(conversation.agreedPrice)} (Brutto)`);
+  }
 
   const name = await ask("Kundenname", parsed.name);
   const email = await ask("E-Mail", parsed.email);
-  const address = await ask("Adresse", parsed.address);
+  const address = await ask("Adresse", conversation.inquiry.address || parsed.address);
   const technique = await ask("Technik", parsed.technique);
   const occasion = parsed.occasion ?? "";
-  const times = defaultTimes(parsed.miettermin, config.env.DEFAULT_PICKUP_TIME, config.env.DEFAULT_RETURN_TIME)
+  
+  // Zeiten aus Korrekturen im Verlauf bevorzugen
+  const initialPickupDate = conversation.correctedPickupDate ?? parsed.miettermin;
+  const initialPickupTime = conversation.correctedPickupTime ?? config.env.DEFAULT_PICKUP_TIME;
+  const initialReturnDate = conversation.correctedReturnDate ?? (parsed.miettermin ? addDays(parsed.miettermin, 1) : "");
+  const initialReturnTime = conversation.correctedReturnTime ?? config.env.DEFAULT_RETURN_TIME;
+  
+  const times = defaultTimes(initialPickupDate, initialPickupTime, initialReturnTime)
     ?? defaultTimes(await ask("Miettermin (TT.MM.JJJJ)"), config.env.DEFAULT_PICKUP_TIME, config.env.DEFAULT_RETURN_TIME);
   if (!times) {
     throw new Error("Kein gültiger Miettermin angegeben");
@@ -88,7 +110,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   const catalog = loadCatalog(config.paths.catalog);
   const parsedPositions = parsed.positions.length > 0
     ? parsed.positions
-    : [{ description: technique, grossCents: 0 }];
+    : [{ description: technique, grossCents: conversation.agreedPrice ?? 0 }];
 
   const positionen = [];
   for (const [index, pos] of parsedPositions.entries()) {
@@ -134,15 +156,16 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     totals: totalsFor(positionen, config.env.DEFAULT_DEPOSIT_EUR * 100)
   };
 
+  const firstMsg = threadMessages[0];
   const offer: OfferState = {
     number,
     gmailId: selected.id,
     inquiry: {
       gmailId: selected.id,
       source: "website",
-      sender: mail.sender,
-      subject: mail.subject,
-      receivedAt: mail.date,
+      sender: firstMsg.sender,
+      subject: selected.subject,
+      receivedAt: firstMsg.date,
       name,
       email,
       address,

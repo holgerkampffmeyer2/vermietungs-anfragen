@@ -58,6 +58,7 @@ interface ParsedRow {
   vatText: string;
   netText: string;
   grossText: string;
+  subItemsText: string;
 }
 
 function emptyFields(schema: TemplateMap): OfferFieldValues {
@@ -176,7 +177,7 @@ export function parseDataBlock(
       if (cells.every((cell) => cell === "")) {
         continue;
       }
-      const [description, quantityText, unit, vatText, netText, grossText] = cells;
+      const [description, quantityText, unit, vatText, netText, grossText, subItemsText] = cells;
       const quantityResult = parseQuantity(quantityText);
       if (!quantityResult.ok || quantityResult.value <= 0) {
         errors.push(`Position "${description}": ungültige Menge "${quantityText}"`);
@@ -187,7 +188,8 @@ export function parseDataBlock(
         unit,
         vatText,
         netText: netText.includes(schema.calculatedPrefix) ? "" : netText.trim(),
-        grossText: grossText.includes(schema.calculatedPrefix) ? "" : grossText.trim()
+        grossText: grossText.includes(schema.calculatedPrefix) ? "" : grossText.trim(),
+        subItemsText: subItemsText ?? ""
       });
     }
   }
@@ -214,6 +216,7 @@ export function parseDataBlock(
       errors.push(price.error);
       continue;
     }
+    const subItems = row.subItemsText ? row.subItemsText.split(";").map(s => s.trim()).filter(s => s) : [];
     positionen.push({
       description: row.description,
       quantity: row.quantity,
@@ -221,7 +224,8 @@ export function parseDataBlock(
       vatBasisPoints,
       netCents: price.netCents,
       grossCents: price.grossCents,
-      priceInput: price.input
+      priceInput: price.input,
+      subItems: subItems.length > 0 ? subItems : undefined
     });
   }
 

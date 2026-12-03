@@ -116,6 +116,7 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 
 - Gmail-Suche rein lesend: nichts als gelesen markieren, verschieben oder löschen.
 - Details und Vereinbarungen aus dem gesamten Emailverlauf sammeln (Formular-Mail, Antworten, Freitext-Mails); bei Widersprüchen gilt die letzte ausdrückliche Kundenaussage.
+- **Mündliche/Chat-Vereinbarungen, die Holger dem Agenten mitteilt, schlagen schriftliche Email-Inhalte.** Der Agent muss diese expliziten Anweisungen priorisieren (z. B. Preisabweichungen, Zeitänderungen, Adresskorrekturen).
 - Jede schreibende Aktion vorher anzeigen und bestätigen; `--dry-run` schreibt nichts.
 - Status in `state/offers.json` nach jedem Schritt aktualisieren; `resume` zeigt fehlende Schritte (read-only), kein automatischer Retry.
 - Assets immer nach `output/assets/` kopieren; die HTML-Templates referenzieren `assets/…`. Ein erneutes `finalize` erzeugt neue PDFs/Entwürfe, keine Updates.

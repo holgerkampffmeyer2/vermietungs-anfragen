@@ -21,8 +21,8 @@
   ],
   "positionsTable": {
     "heading": "Positionen",
-    "columns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto"],
-    "inputColumns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto"],
+    "columns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto", "Unterpositionen"],
+    "inputColumns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto", "Unterpositionen"],
     "calculatedColumns": ["Netto", "Brutto"],
     "emptyRowsAllowed": 3
   },

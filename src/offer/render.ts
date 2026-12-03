@@ -12,16 +12,21 @@ export function escapeHtml(value: string): string {
 }
 
 function positionRows(data: OfferData): string {
-  const rows = data.positionen.map((position, index) => `
+  const rows = data.positionen.map((position, index) => {
+    const subItemsHtml = position.subItems && position.subItems.length > 0
+      ? `<ul class="sub-items">${position.subItems.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`
+      : "";
+    return `
         <tr>
           <td class="pos-nr">${index + 1}.</td>
-          <td><strong>${escapeHtml(position.description)}</strong></td>
+          <td><strong>${escapeHtml(position.description)}</strong>${subItemsHtml}</td>
           <td class="qty">${formatQuantity(position.quantity)}</td>
           <td class="unit">${escapeHtml(position.unit)}</td>
           <td class="vat">${formatVatPercent(position.vatBasisPoints)}</td>
           <td class="num">${centsToEuros(position.netCents)}</td>
           <td class="num">${centsToEuros(position.grossCents)}</td>
-        </tr>`);
+        </tr>`;
+  });
 
   const kaution = centsToEuros(data.totals.gesamtCents - data.totals.bruttoCents);
   rows.push(`
