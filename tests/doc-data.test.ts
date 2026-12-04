@@ -53,6 +53,37 @@ describe("Datenblock", () => {
     expect(parsed.data).toEqual(data);
   });
 
+  it("übernimmt Unterpositionen in den Datenblock und zurück", () => {
+    const block = serializeDataBlock(sampleData(), schema);
+    expect(block).toContain("Verbindungskabel; Netzkabel");
+    const parsed = parseDataBlock(block, schema, 1900);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.data?.positionen[0]?.subItems).toEqual(["Verbindungskabel", "Netzkabel"]);
+  });
+
+  it("akzeptiert Legacy-Positionszeilen ohne Unterpositionen-Spalte", () => {
+    const legacy = serializeDataBlock(sampleData(), schema).replace(
+      " | Verbindungskabel; Netzkabel",
+      ""
+    );
+    const parsed = parseDataBlock(legacy, schema, 1900);
+    expect(parsed.errors).toEqual([]);
+    expect(parsed.data?.positionen[0]?.subItems).toBeUndefined();
+  });
+
+  it("aktualisiert [ber]-Zellen auch in Legacy-Zeilen mit 6 Spalten", () => {
+    const legacy = serializeDataBlock(sampleData(), schema).replace(
+      " | Verbindungskabel; Netzkabel",
+      ""
+    );
+    const edited = legacy.replace(`| ${centsToEuros(12_000)}`, `| ${centsToEuros(15_000)}`);
+    const parsed = parseDataBlock(edited, schema, 1900);
+    expect(parsed.data).toBeDefined();
+
+    const updated = updateCalculatedInBlock(edited, parsed.data as OfferData, schema);
+    expect(updated).toContain(`[ber] ${centsToEuros(12_605)}`);
+  });
+
   it("übernimmt Änderungen des Menschen aus dem Doc in alle Werte", () => {
     const block = serializeDataBlock(sampleData(), schema)
       .replace("Kaution: 150,00 €", "Kaution: 200,00 €")

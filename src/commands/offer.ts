@@ -9,7 +9,7 @@ import { ensureOfferFolder } from "../google/folder.js";
 import { docsClient, insertTextAtStart } from "../google/docs.js";
 import { gmailClient, readMessage, searchInquiries } from "../google/gmail.js";
 import { findProduct, loadCatalog } from "../offer/catalog.js";
-import { serializeDataBlock } from "../offer/data.js";
+import { parseDataBlock, serializeDataBlock } from "../offer/data.js";
 import { centsToEuros, eurosToCents, netFromGross, totalsFor } from "../offer/pricing.js";
 import { renderOfferHtml } from "../offer/render.js";
 import { defaultTimes } from "../offer/times.js";
@@ -124,6 +124,12 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
       throw new Error(`Ungültiger Mietpreis für Position ${index + 1}: ${grossText}`);
     }
     const grossCents = grossCentsResult.value;
+    const subItemsSuggestion = index === 0 ? conversation.subItems.join("; ") : "";
+    const subItemsText = await ask(
+      `Position ${index + 1} Unterpositionen (mit ; getrennt)`,
+      subItemsSuggestion
+    );
+    const subItems = subItemsText.split(";").map((item) => item.trim()).filter(Boolean);
     positionen.push({
       description: `Mietgebühr ${desc}`,
       quantity: 1,
@@ -131,7 +137,8 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
       vatBasisPoints: config.vatBasisPoints,
       netCents: netFromGross(grossCents, config.vatBasisPoints),
       grossCents,
-      priceInput: "gross" as const
+      priceInput: "gross" as const,
+      subItems: subItems.length > 0 ? subItems : undefined
     });
   }
 
@@ -155,6 +162,17 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     positionen,
     totals: totalsFor(positionen, config.env.DEFAULT_DEPOSIT_EUR * 100)
   };
+
+  // Roundtrip-Guard: Ein Doc, dessen Datenblock nicht wieder parsbar ist,
+  // darf gar nicht erst entstehen. Das verhindert den 6/7-Spalten-Fehler.
+  const dataBlock = serializeDataBlock(data, config.schema);
+  const roundtrip = parseDataBlock(dataBlock, config.schema, config.vatBasisPoints);
+  if (!roundtrip.data || roundtrip.errors.length > 0) {
+    throw new Error(
+      "Der erzeugte Datenblock ist ungültig:\n" +
+        roundtrip.errors.map((error) => ` - ${error}`).join("\n")
+    );
+  }
 
   const firstMsg = threadMessages[0];
   const offer: OfferState = {
@@ -186,13 +204,13 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     status: "vorbereitet",
     createdAt: new Date().toISOString(),
     offerData: data,
-    dataBlock: serializeDataBlock(data, config.schema),
+    dataBlock,
     completedSteps: []
   };
 
   console.log("\nReview:", JSON.stringify({ number, name, address, pickupDate, pickupTime, returnDate, returnTime, totals: data.totals }, null, 2));
   console.log("\nGeplante Schritte: Drive-Ordner, Google Doc mit Datenblock, State. Keine PDF, kein Entwurf, keine Termine.");
-  console.log("\nDatenblock:\n" + offer.dataBlock);
+  console.log("\nDatenblock:\n" + dataBlock);
 
   if (isDryRun(args)) {
     console.log("\nDry-Run: es wurde nichts geschrieben.");

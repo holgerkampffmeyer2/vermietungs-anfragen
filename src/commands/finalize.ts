@@ -54,8 +54,9 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   const text = documentText(await readDocument(docs, offer.docId));
   const parsed = parseDataBlock(text, config.schema, config.vatBasisPoints);
   if (!parsed.data) {
-    console.error("Datenblock ungültig:\n" + parsed.errors.map((error) => ` - ${error}`).join("\n"));
-    return;
+    throw new Error(
+      "Datenblock ungültig:\n" + parsed.errors.map((error) => ` - ${error}`).join("\n")
+    );
   }
   const data = parsed.data;
 
@@ -66,11 +67,23 @@ export async function commandFinalize(args: CliArgs, config: AppConfig): Promise
   console.log("\nBerechnete Summen:", JSON.stringify(data.totals, null, 2));
   console.log("\nGeplante Schritte: [ber]-Zellen im Doc, HTML/PDF, PDF-Upload, zwei Kalendertermine, Gmail-Entwurf.");
 
+  const alreadyFinalized = Boolean(
+    offer.finalizedAt || offer.draftId || offer.calendarAllDayEventId || offer.calendarPickupReturnEventId
+  );
+  if (alreadyFinalized) {
+    console.log(
+      "\nHinweis: Dieses Angebot wurde bereits finalisiert. Ein erneuter Lauf erzeugt eine neue PDF und einen neuen Gmail-Entwurf; vorhandene Kalendertermine werden aktualisiert."
+    );
+  }
+
   if (isDryRun(args)) {
     console.log("\nDry-Run: es wurde nichts geschrieben.");
     return;
   }
-  if (!await confirm("Finalisieren?")) {
+  const question = alreadyFinalized
+    ? "Erneut finalisieren (neue PDF, neuer Entwurf, Termine aktualisieren)?"
+    : "Finalisieren?";
+  if (!await confirm(question)) {
     console.log("Abgebrochen.");
     return;
   }

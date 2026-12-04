@@ -11,6 +11,10 @@ export interface LLMParseResult {
   correctedReturnTime?: string;
 }
 
+interface OpenAIResponse {
+  choices?: Array<{ message?: { content?: string } }>;
+}
+
 const SYSTEM_PROMPT = `Du bist ein Parser für Vermietungsanfragen von Sound & Licht Stuttgart. 
 Analysiere den vollständigen Email-Verlauf (chronologisch) und extrahiere strukturiert:
 
@@ -116,8 +120,8 @@ export async function parseWithLLM(
     throw new Error(`LLM API error: ${response.status} ${err}`);
   }
   
-  const data = await response.json();
-  const content = data.choices[0]?.message?.content?.trim();
+  const data = (await response.json()) as OpenAIResponse;
+  const content = data.choices?.[0]?.message?.content?.trim();
   if (!content) throw new Error("LLM returned empty response");
   
   // Parse JSON (handle potential markdown code fences)

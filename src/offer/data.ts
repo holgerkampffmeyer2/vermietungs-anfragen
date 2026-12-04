@@ -170,14 +170,16 @@ export function parseDataBlock(
         continue;
       }
       const cells = line.split("|").map((cell) => cell.trim());
-      if (cells.length !== schema.positionsTable.columns.length) {
-        errors.push(`Positionszeile hat ${cells.length} statt ${schema.positionsTable.columns.length} Spalten: "${line}"`);
+      const columnCount = schema.positionsTable.columns.length;
+      // Legacy-Docs (vor der Unterpositionen-Spalte) haben eine Spalte weniger.
+      if (cells.length !== columnCount && cells.length !== columnCount - 1) {
+        errors.push(`Positionszeile hat ${cells.length} statt ${columnCount} Spalten: "${line}"`);
         continue;
       }
       if (cells.every((cell) => cell === "")) {
         continue;
       }
-      const [description, quantityText, unit, vatText, netText, grossText, subItemsText] = cells;
+      const [description, quantityText, unit, vatText, netText, grossText, subItemsText = ""] = cells;
       const quantityResult = parseQuantity(quantityText);
       if (!quantityResult.ok || quantityResult.value <= 0) {
         errors.push(`Position "${description}": ungültige Menge "${quantityText}"`);
@@ -269,7 +271,8 @@ export function serializeDataBlock(data: OfferData, schema: TemplateMap): string
         position.unit,
         formatVatPercent(position.vatBasisPoints),
         priceCell(centsToEuros(position.netCents), netMarked, schema.calculatedPrefix),
-        priceCell(centsToEuros(position.grossCents), grossMarked, schema.calculatedPrefix)
+        priceCell(centsToEuros(position.grossCents), grossMarked, schema.calculatedPrefix),
+        (position.subItems ?? []).join("; ")
       ].join(" | ")
     );
   }
@@ -311,7 +314,8 @@ export function updateCalculatedInBlock(text: string, data: OfferData, schema: T
       return rawLine;
     }
     const cells = rawLine.split("|");
-    if (cells.length === schema.positionsTable.columns.length) {
+    const columnCount = schema.positionsTable.columns.length;
+    if (cells.length === columnCount || cells.length === columnCount - 1) {
       const position = data.positionen[positionIndex];
       positionIndex += 1;
       if (!position) {

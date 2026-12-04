@@ -23,7 +23,8 @@ export function sampleData(): OfferData {
     vatBasisPoints: 1900,
     netCents: 10_084,
     grossCents: 12_000,
-    priceInput: "gross" as const
+    priceInput: "gross" as const,
+    subItems: ["Verbindungskabel", "Netzkabel"]
   }];
   return {
     fields: {
