@@ -8,7 +8,6 @@
 [![Node >=22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-12+-orange.svg)](https://pnpm.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-blue.svg)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Tests-65-passing-brightgreen.svg)]()
 
 ---
 
