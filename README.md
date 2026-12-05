@@ -8,7 +8,7 @@
 [![Node >=22](https://img.shields.io/badge/Node-%3E%3D22-green.svg)](https://nodejs.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-12+-orange.svg)](https://pnpm.io/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7-blue.svg)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/Tests-45-passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-65-passing-brightgreen.svg)]()
 
 ---
 
@@ -32,7 +32,12 @@
 2. **`offer`** — Parst Anfrage, interaktive Review-Daten → Google Doc mit Datenblock im Datumsordner (Drive)
 3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise)
 4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
-5. **Lifecycle** — `confirm` (Termine umbenennen), `storno` (Storno-Rechnung), `invoice` (Rechnung auf Wunsch), `protocol` (Übergabe), `expire` (abgelaufene)
+5. **`confirm`** — bei Kundenzusage Termine auf „Vermietung“ umbenennen, Status `bestätigt`
+6. **Abholung** — vor Ort; danach den Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner legen
+
+**Optional, nur auf Aufforderung:** `protocol` (Übergabeprotokoll), `invoice` (Rechnung), `storno` (Absage). Diese Schritte laufen nie automatisch im Standard-Workflow.
+
+**Standard:** Anfrage → Angebot raus → Kunde bestätigt → Kunde holt ab → Vertragsscan im Ordner.
 
 **Kein Mailversand** — nur Gmail-Entwürfe (`drafts.create`/`update`). Mensch schickt ab.
 

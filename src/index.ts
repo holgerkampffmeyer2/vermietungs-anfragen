@@ -30,10 +30,10 @@ const help = `Verfügbare Befehle:
   status [<angebotsnummer>]               Status und veraltete Artefakte anzeigen
   resume <angebotsnummer>                 Fehlende und veraltete Schritte anzeigen
   template inspect                        Tokens und Datenblock-Schema anzeigen
-  confirm <nr> [--dry-run]                Termine auf Vermietung umbenennen
+  confirm <nr> [--dry-run]                Zusage: Termine auf Vermietung umbenennen
   storno <nr> [--grund ...] [--dry-run]   Storno-Rechnung + Entwurf
-  invoice <nr> [--dry-run]                Rechnung nur auf Anfrage
-  protocol <nr> [--dry-run]               Übergabeprotokoll erzeugen
+  invoice <nr> [--dry-run]                Rechnung (nur auf ausdrückliche Aufforderung)
+  protocol <nr> [--dry-run]               Übergabeprotokoll (nur auf Aufforderung)
   expire                                  abgelaufene Reservierungen anzeigen
 `;
 

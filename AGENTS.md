@@ -79,11 +79,14 @@ pnpm start template inspect
 6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
    - Reissue ohne Termine/Entwurf: `finalize <nr> --from-state --pdf-only --yes`.
    - Vorhandene `pdfId`/`draftId` werden standardmäßig aktualisiert (`files.update`/`drafts.update`), nicht dupliziert. `--new-pdf`/`--new-draft` erzwingen neue Objekte.
-7. `confirm <nr>` → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen.
-8. `storno <nr>` nur bei Absage → Storno-Rechnung (0 % / 80 % / No-Show 100 %) + Entwurf.
-9. `invoice <nr>` nur auf ausdrücklichen Kundenwunsch.
-10. `protocol <nr>` bei Übergabe vor Ort.
-11. `expire` listet abgelaufene Reservierungen (read-only); `resume` zeigt fehlende Schritte, wiederholt sie aber nicht automatisch.
+7. `confirm <nr>` bei Kundenzusage → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen, Status `bestätigt`.
+8. Abholung vor Ort: Übergabe der Technik, Zahlung von Miete + Kaution, Unterschrift unter den Mietvertrag. Danach den **Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner** legen (`Vermietungs-Anfragen/<Abholdatum>`, siehe `driveFolderPath` im State). Das Tool erzeugt oder überträgt diesen Scan nicht.
+9. Nach der Abholung bleibt der Status `bestätigt`; einen separaten Status `abgeholt` gibt es nicht.
+10. **Optional, ausschließlich auf ausdrückliche Aufforderung:** `protocol <nr>` (Übergabeprotokoll) und `invoice <nr>` (Rechnung). Nie automatisch im Standardlauf erzeugen.
+11. `storno <nr>` nur bei Absage → Storno-Rechnung (0 % / 80 % / No-Show 100 %) + Entwurf.
+12. `expire` listet abgelaufene Reservierungen (read-only); `resume` zeigt fehlende Schritte, wiederholt sie aber nicht automatisch.
+
+**Standard-Workflow:** Anfrage → Angebot raus → Kunde bestätigt (`confirm`) → Kunde holt ab (manueller Vertragsscan in den Ordner) → fertig. Alles darüber hinaus (Protokoll, Rechnung, Storno) ist ein Sonderfall auf Aufforderung.
 
 ## Anfragequellen und Emailverläufe
 
@@ -110,7 +113,7 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 
 - In der Vorschau und der Rückmeldung an Holger festhalten, welche Angaben aus welcher Mail stammen und wo der Verlauf das Formular korrigiert hat.
 - Der Google Doc-Datenblock bleibt Master; Korrekturen aus dem Verlauf werden dort eingetragen, bevor `finalize` läuft.
-- Weicht der Kunde nach dem Angebot erneut ab, ist das ein neuer Stand: Datenblock anpassen und `finalize` erneut ausführen. Das erzeugt neue PDF/Entwurf, keine automatischen Updates.
+- Weicht der Kunde nach dem Angebot erneut ab, ist das ein neuer Stand: Datenblock anpassen und `finalize` erneut ausführen. Vorhandene PDF/Entwurf werden dabei standardmäßig aktualisiert; `--new-pdf`/`--new-draft` erzwingen neue Objekte.
 
 ## Harte Regeln
 
@@ -121,7 +124,7 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 - **Mündliche/Chat-Vereinbarungen, die Holger dem Agenten mitteilt, schlagen schriftliche Email-Inhalte.** Der Agent muss diese expliziten Anweisungen priorisieren (z. B. Preisabweichungen, Zeitänderungen, Adresskorrekturen).
 - Jede schreibende Aktion vorher anzeigen und bestätigen; `--dry-run` schreibt nichts.
 - Status in `state/offers.json` nach jedem Schritt aktualisieren; `resume` zeigt fehlende Schritte (read-only), kein automatischer Retry.
-- Assets immer nach `output/assets/` kopieren; die HTML-Templates referenzieren `assets/…`. Ein erneutes `finalize` erzeugt neue PDFs/Entwürfe, keine Updates.
+- Assets immer nach `output/assets/` kopieren; die HTML-Templates referenzieren `assets/…`. Ein erneutes `finalize` aktualisiert vorhandene PDF/Entwurf; `--new-pdf`/`--new-draft` erzwingen neue Objekte.
 - Werte für HTML-Tokens escapen, besonders Kundenname und Adresse.
 - Uhrzeiten als `HH:MM`, Daten als `TT.MM.JJJJ`, Zeitzone `Europe/Berlin`.
 - `template/placeholders.json` und HTML-Templates synchron halten.
@@ -146,7 +149,8 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 - Secrets, Token, `.env`, Bankdaten oder `state/` committen.
 - Den Satz „Vorkasse gilt als Annahme“ wieder einbauen.
 - Die Klasse `page--mono` vom Mietvertrag entfernen.
-- Rechnung unaufgefordert erzeugen.
+- Rechnung oder Übergabeprotokoll unaufgefordert erzeugen.
+- Den Scan des unterzeichneten Mietvertrags automatisch erzeugen/übertragen; das macht Holger manuell.
 - `rg` verwenden (nicht installiert); Suche mit Serena oder Grep-Tool.
 
 ## Dateien und Verantwortlichkeiten
@@ -167,7 +171,7 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 | `src/google/{drive-path,folder}.ts` | Pfad aus `.env`, Root-Auflösung, Datumsordner, lokale PDF-Spiegel |
 | `src/offer/{pricing,data,render}.ts` | Preisberechnung, Datenblock, HTML-Render aus einem Datensatz |
 | `src/commands/{offer,finalize}.ts` | Die zwei Hauptphasen des Workflows |
-| `src/commands/{confirm,storno,invoice,protocol,expire}.ts` | Lifecycle: Zusage, Storno, Rechnung, Protokoll, Ablauf |
+| `src/commands/{confirm,storno,invoice,protocol,expire}.ts` | Lifecycle: Zusage, Storno, Rechnung/Protokoll (optional), Ablauf |
 | `state/` | `counter.json`, `offers.json`, `prices.json` – gitignored |
 | `.secrets/` | OAuth-Client und Token – gitignored |
 
