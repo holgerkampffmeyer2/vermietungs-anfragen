@@ -99,6 +99,16 @@ export interface OfferState {
   calendarPickupReturnEventId?: string;
   invoiceNumber?: string;
   protocolPdfId?: string;
+  /** Zeitpunkt der letzten PDF-Erzeugung (auch bei Teil-Läufen). */
+  pdfGeneratedAt?: string;
+  /** Zeitpunkt der letzten Kalender-Aktualisierung. */
+  calendarUpdatedAt?: string;
+  /** Zeitpunkt der letzten Entwurfs-Aktualisierung. */
+  draftUpdatedAt?: string;
+  /** Datenstand, mit dem das jeweilige Artefakt erzeugt wurde. */
+  pdfDataHash?: string;
+  calendarDataHash?: string;
+  draftDataHash?: string;
   offerData?: OfferData;
   dataBlock?: string;
   completedSteps: string[];

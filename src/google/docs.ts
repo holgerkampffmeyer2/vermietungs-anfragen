@@ -5,8 +5,13 @@ import { withRetry } from "./retry.js";
 
 type Docs = ReturnType<typeof google.docs>;
 
-interface DocParagraph {
+export interface DocParagraph {
   text: string;
+  startIndex: number;
+  endIndex: number;
+}
+
+export interface ParagraphRange {
   startIndex: number;
   endIndex: number;
 }
@@ -38,6 +43,20 @@ export function documentText(document: docs_v1.Schema$Document): string {
   return paragraphs(document).map((paragraph) => paragraph.text).join("");
 }
 
+/** Findet den zusammenhängenden Bereich zwischen Start- und Endmarker. */
+export function findParagraphRange(
+  all: DocParagraph[],
+  startMarker: string,
+  endMarker: string
+): ParagraphRange | null {
+  const start = all.find((paragraph) => paragraph.text.trim() === startMarker);
+  const end = all.find((paragraph) => paragraph.text.trim() === endMarker);
+  if (!start || !end || end.endIndex <= start.startIndex) {
+    return null;
+  }
+  return { startIndex: start.startIndex, endIndex: end.endIndex };
+}
+
 export async function insertTextAtStart(docs: Docs, documentId: string, text: string): Promise<string | undefined> {
   return withRetry(async () => {
     await docs.documents.batchUpdate({
@@ -58,22 +77,24 @@ export async function replaceTextRange(
 ): Promise<string | undefined> {
   return withRetry(async () => {
     const document = await readDocument(docs, documentId);
-    const all = paragraphs(document);
-    const start = all.find((paragraph) => paragraph.text.trim() === startMarker);
-    const end = all.find((paragraph) => paragraph.text.trim() === endMarker);
-    const requests: docs_v1.Schema$Request[] = [];
-    const insertAt = start?.startIndex ?? 1;
-
-    if (start && end && end.endIndex > start.startIndex) {
-      requests.push({
-        deleteContentRange: {
-          range: { startIndex: start.startIndex, endIndex: end.endIndex }
-        }
-      });
+    const range = findParagraphRange(paragraphs(document), startMarker, endMarker);
+    if (!range) {
+      throw new Error(`Datenblock-Marker nicht gefunden: "${startMarker}" … "${endMarker}"`);
     }
-    requests.push({ insertText: { location: { index: insertAt }, text: `${text}\n` } });
 
-    await docs.documents.batchUpdate({ documentId, requestBody: { requests } });
+    await docs.documents.batchUpdate({
+      documentId,
+      requestBody: {
+        requests: [
+          {
+            deleteContentRange: {
+              range: { startIndex: range.startIndex, endIndex: range.endIndex }
+            }
+          },
+          { insertText: { location: { index: range.startIndex }, text: `${text}\n` } }
+        ]
+      }
+    });
     return (await readDocument(docs, documentId)).revisionId ?? undefined;
   }, undefined, { retries: 3 });
 }

@@ -24,9 +24,11 @@ const help = `Verfügbare Befehle:
   inquiries [--date TT.MM.JJJJ] [--q ...] Anfragen lesend suchen
   inspect <gmailId>                       Rohinhalt einer Mail anzeigen
   offer [--date ...] [--q ...] [--dry-run] Angebot vorbereiten (Google Doc)
-  finalize <angebotsnummer> [--dry-run]   Doc lesen, PDF, Termine, Entwurf
-  status [<angebotsnummer>]               Status anzeigen
-  resume <angebotsnummer>                 Fehlende Schritte anzeigen
+  finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft]
+           [--from-state] [--new-pdf] [--new-draft] [--yes]
+                                          Doc lesen, PDF, Termine, Entwurf
+  status [<angebotsnummer>]               Status und veraltete Artefakte anzeigen
+  resume <angebotsnummer>                 Fehlende und veraltete Schritte anzeigen
   template inspect                        Tokens und Datenblock-Schema anzeigen
   confirm <nr> [--dry-run]                Termine auf Vermietung umbenennen
   storno <nr> [--grund ...] [--dry-run]   Storno-Rechnung + Entwurf
@@ -119,8 +121,11 @@ async function main(): Promise<void> {
     case "status": {
       const offers = await loadOffers(config.paths.state);
       const selected = args.positionals[0];
+      const { staleFinalizeSteps } = await import("./state.js");
       for (const offer of selected ? offers.filter((entry) => entry.number === selected) : offers) {
-        console.log(`${offer.number} | ${offer.status} | ${offer.completedSteps.join(",") || "keine Schritte"}`);
+        const stale = staleFinalizeSteps(offer);
+        const suffix = stale.length ? ` | veraltet: ${stale.join(",")}` : "";
+        console.log(`${offer.number} | ${offer.status} | ${offer.completedSteps.join(",") || "keine Schritte"}${suffix}`);
       }
       break;
     }
@@ -130,8 +135,15 @@ async function main(): Promise<void> {
       if (!offer) {
         throw new Error(`Angebot ${number ?? "?"} nicht gefunden`);
       }
-      const { STEP_ORDER } = await import("./steps.js");
-      console.log(offer.status === "angebot" ? "Bereits finalisiert." : `Fehlend: ${STEP_ORDER.filter((step) => !offer.completedSteps.includes(step)).join(", ") || "keine"}`);
+      const { STEP_LABELS, STEP_ORDER } = await import("./steps.js");
+      const { staleFinalizeSteps } = await import("./state.js");
+      const missing = STEP_ORDER.filter((step) => !offer.completedSteps.includes(step));
+      console.log(missing.length ? `Fehlend: ${missing.join(", ")}` : "Alle Schritte vorhanden.");
+      const stale = staleFinalizeSteps(offer);
+      if (stale.length) {
+        const labels = stale.map((artifact) => artifact === "pdf" ? "PDF" : artifact === "calendar" ? "Kalender" : STEP_LABELS.draft);
+        console.log(`Veraltet (Datenstand geändert): ${labels.join(", ")}`);
+      }
       break;
     }
     case "template": {

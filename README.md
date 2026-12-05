@@ -31,7 +31,7 @@
 1. **`inquiries`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`)
 2. **`offer`** — Parst Anfrage, interaktive Review-Daten → Google Doc mit Datenblock im Datumsordner (Drive)
 3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise)
-4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF
+4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
 5. **Lifecycle** — `confirm` (Termine umbenennen), `storno` (Storno-Rechnung), `invoice` (Rechnung auf Wunsch), `protocol` (Übergabe), `expire` (abgelaufene)
 
 **Kein Mailversand** — nur Gmail-Entwürfe (`drafts.create`/`update`). Mensch schickt ab.
@@ -53,6 +53,8 @@ cp .env.example .env
 # 3. Demo-Daten erzeugen & trocken durchlaufen
 pnpm start offer --dry-run
 pnpm start finalize A-261202-01 --dry-run
+# Nur PDF/Doc neu erzeugen, ohne Termine/Entwurf:
+pnpm start finalize A-261202-01 --from-state --pdf-only --yes
 ```
 
 > **Hinweis:** Ohne Google OAuth / `config.json` (`drive.appFolderId`) laufen Befehle im `--dry-run` oder Fehler. Für echte Läufe siehe [Setup](#echtbetrieb-setup).

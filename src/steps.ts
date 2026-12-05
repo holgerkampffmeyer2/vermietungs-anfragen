@@ -27,6 +27,21 @@ export const Step = {
 export type StepKey = keyof typeof Step;
 export type StepValue = (typeof Step)[StepKey];
 
+/** Lesbare Bezeichnungen für Status- und Resume-Ausgaben. */
+export const STEP_LABELS: Record<StepValue, string> = {
+  state: "State",
+  folder: "Ordner",
+  doc: "Google Doc",
+  dataBlock: "Datenblock",
+  docData: "Doc-Daten",
+  docWriteBack: "Doc-Rückschreiben",
+  pdf: "PDF",
+  pdfUpload: "PDF-Upload",
+  calendarBlock: "Kalender-Block",
+  calendarPickupReturn: "Kalender Abholung/Rückgabe",
+  draft: "Gmail-Entwurf"
+};
+
 /** Alle Schritte in Ausführungsreihenfolge (für resume/status) */
 export const STEP_ORDER: StepValue[] = [
   Step.STATE,

@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import type { OfferState } from "./domain.js";
+import { hashOfferData } from "./offer/hash.js";
 
 interface Counter {
   date: string;
@@ -62,4 +63,25 @@ export function markStep(offer: OfferState, step: string): void {
   if (!hasStep(offer, step)) {
     offer.completedSteps.push(step);
   }
+}
+
+export type StaleArtifact = "pdf" | "calendar" | "draft";
+
+/** Artefakte, deren gespeicherter Datenstand nicht mehr zu `offer.offerData` passt. */
+export function staleFinalizeSteps(offer: OfferState): StaleArtifact[] {
+  if (!offer.offerData) {
+    return [];
+  }
+  const current = hashOfferData(offer.offerData);
+  const stale: StaleArtifact[] = [];
+  if (offer.pdfDataHash && offer.pdfDataHash !== current) {
+    stale.push("pdf");
+  }
+  if (offer.calendarDataHash && offer.calendarDataHash !== current) {
+    stale.push("calendar");
+  }
+  if (offer.draftDataHash && offer.draftDataHash !== current) {
+    stale.push("draft");
+  }
+  return stale;
 }

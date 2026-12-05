@@ -125,38 +125,64 @@ export interface DraftInput {
   attachment: Buffer;
 }
 
+/** Baut den MIME-Rohinhalt (Text + PDF-Anhang) für einen Entwurf. */
+export function buildDraftMessage(input: DraftInput): string {
+  const boundary = `----offer${Date.now().toString(16)}`;
+  const lines = [
+    `From: ${input.from}`,
+    `To: ${input.to}`,
+    `Subject: ${encodeHeader(input.subject)}`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    'Content-Type: text/plain; charset="UTF-8"',
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    input.body,
+    "",
+    `--${boundary}`,
+    `Content-Type: application/pdf; name="${input.attachmentName}"`,
+    `Content-Disposition: attachment; filename="${input.attachmentName}"`,
+    `Content-Transfer-Encoding: base64`,
+    "",
+    input.attachment.toString("base64"),
+    "",
+    `--${boundary}--`
+  ];
+  return base64Url(lines.join("\r\n"));
+}
+
 export async function createDraftWithPdf(gmail: Gmail, input: DraftInput): Promise<string> {
   return withRetry(async () => {
-    const boundary = `----offer${Date.now().toString(16)}`;
-    const lines = [
-      `From: ${input.from}`,
-      `To: ${input.to}`,
-      `Subject: ${encodeHeader(input.subject)}`,
-      "MIME-Version: 1.0",
-      `Content-Type: multipart/mixed; boundary="${boundary}"`,
-      "",
-      `--${boundary}`,
-      'Content-Type: text/plain; charset="UTF-8"',
-      "Content-Transfer-Encoding: 8bit",
-      "",
-      input.body,
-      "",
-      `--${boundary}`,
-      `Content-Type: application/pdf; name="${input.attachmentName}"`,
-      `Content-Disposition: attachment; filename="${input.attachmentName}"`,
-      `Content-Transfer-Encoding: base64`,
-      "",
-      input.attachment.toString("base64"),
-      "",
-      `--${boundary}--`
-    ];
     const draft = await gmail.users.drafts.create({
       userId: "me",
-      requestBody: { message: { raw: base64Url(lines.join("\r\n")) } }
+      requestBody: { message: { raw: buildDraftMessage(input) } }
     });
     if (!draft.data.id) {
       throw new Error("Gmail-Entwurf konnte nicht angelegt werden");
     }
     return draft.data.id;
   }, undefined, { retries: 3 });
+}
+
+/** Aktualisiert einen vorhandenen Entwurf, statt einen neuen anzulegen. */
+export async function updateDraftWithPdf(gmail: Gmail, draftId: string, input: DraftInput): Promise<string> {
+  return withRetry(async () => {
+    const draft = await gmail.users.drafts.update({
+      userId: "me",
+      id: draftId,
+      requestBody: { message: { raw: buildDraftMessage(input) } }
+    });
+    return draft.data.id ?? draftId;
+  }, undefined, { retries: 3 });
+}
+
+/** Update bei vorhandener ID, sonst neu anlegen. */
+export async function upsertDraftWithPdf(
+  gmail: Gmail,
+  draftId: string | undefined,
+  input: DraftInput
+): Promise<string> {
+  return draftId ? updateDraftWithPdf(gmail, draftId, input) : createDraftWithPdf(gmail, input);
 }

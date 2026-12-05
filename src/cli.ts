@@ -35,3 +35,7 @@ export function optionString(args: CliArgs, key: string): string | undefined {
 export function isDryRun(args: CliArgs): boolean {
   return args.options["dry-run"] === true;
 }
+
+export function hasFlag(args: CliArgs, key: string): boolean {
+  return args.options[key] === true;
+}

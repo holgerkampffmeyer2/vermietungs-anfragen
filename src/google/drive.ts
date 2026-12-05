@@ -84,3 +84,15 @@ export async function uploadPdf(drive: Drive, folderId: string, name: string, pd
     return created.data.id;
   }, undefined, { retries: 3 });
 }
+
+/** Ersetzt den Inhalt einer vorhandenen PDF-Datei und behält ihre ID/Links. */
+export async function updatePdf(drive: Drive, fileId: string, pdf: Buffer): Promise<string> {
+  return withRetry(async () => {
+    const updated = await drive.files.update({
+      fileId,
+      media: { mimeType: "application/pdf", body: Readable.from(pdf) },
+      fields: "id"
+    });
+    return updated.data.id ?? fileId;
+  }, undefined, { retries: 3 });
+}

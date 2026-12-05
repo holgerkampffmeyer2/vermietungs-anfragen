@@ -4,9 +4,13 @@ import type { OfferState } from "../src/domain.js";
 
 const calls = vi.hoisted(() => ({
   writtenBlock: "",
+  docReads: 0,
   drafts: 0,
+  draftCreates: 0,
+  draftUpdates: 0,
   events: 0,
   pdfUploads: 0,
+  pdfUpdates: 0,
   uploadFolder: "",
   upserts: 0,
   writes: [] as string[]
@@ -15,7 +19,10 @@ const calls = vi.hoisted(() => ({
 vi.mock("../src/google/auth.js", () => ({ createOAuthClient: () => ({}) }));
 vi.mock("../src/google/docs.js", () => ({
   docsClient: () => ({}),
-  readDocument: async () => ({}),
+  readDocument: async () => {
+    calls.docReads += 1;
+    return {};
+  },
   documentText: () => `Kopf\n${globalThis.__testBlock}\nFuß`,
   replaceTextRange: async (
     _docs: unknown,
@@ -36,6 +43,11 @@ vi.mock("../src/google/drive.js", () => ({
     calls.uploadFolder = folderId;
     calls.writes.push("pdf");
     return "pdf-id";
+  },
+  updatePdf: async (_drive: unknown, fileId: string) => {
+    calls.pdfUpdates += 1;
+    calls.writes.push("pdf");
+    return fileId;
   }
 }));
 vi.mock("../src/google/folder.js", () => ({
@@ -62,9 +74,14 @@ vi.mock("../src/google/calendar.js", () => ({
 }));
 vi.mock("../src/google/gmail.js", () => ({
   gmailClient: () => ({}),
-  createDraftWithPdf: async () => {
+  upsertDraftWithPdf: async (_gmail: unknown, draftId: string | undefined) => {
     calls.drafts += 1;
     calls.writes.push("draft");
+    if (draftId) {
+      calls.draftUpdates += 1;
+      return draftId;
+    }
+    calls.draftCreates += 1;
     return "draft-id";
   }
 }));
@@ -138,7 +155,7 @@ function config(): AppConfig {
   };
 }
 
-function offer(): OfferState {
+function offer(overrides: Partial<OfferState> = {}): OfferState {
   const data = sampleData();
   return {
     number: "A-261122-01",
@@ -165,16 +182,21 @@ function offer(): OfferState {
     driveFolderId: "folder-1",
     driveFolderPath: "Vermietungs-Anfragen/05.12.2026",
     offerData: data,
-    completedSteps: []
+    completedSteps: [],
+    ...overrides
   };
 }
 
 describe("finalize", () => {
   beforeEach(() => {
     calls.writtenBlock = "";
+    calls.docReads = 0;
     calls.drafts = 0;
+    calls.draftCreates = 0;
+    calls.draftUpdates = 0;
     calls.events = 0;
     calls.pdfUploads = 0;
+    calls.pdfUpdates = 0;
     calls.uploadFolder = "";
     calls.upserts = 0;
     calls.writes = [];
@@ -189,6 +211,7 @@ describe("finalize", () => {
     await commandFinalize(parseArgs(["finalize", "A-261122-01", "--dry-run"]), config());
     expect(calls.writes).toEqual([]);
     expect(calls.upserts).toBe(0);
+    expect(calls.docReads).toBe(1);
     expect(globalThis.__testOffers[0]?.status).toBe("vorbereitet");
   });
 
@@ -203,9 +226,14 @@ describe("finalize", () => {
     expect(calls.pdfUploads).toBe(1);
     expect(calls.events).toBe(2);
     expect(calls.drafts).toBe(1);
+    expect(calls.draftCreates).toBe(1);
     expect(calls.writes.filter((write) => write === "draft")).toHaveLength(1);
     expect(calls.uploadFolder).toBe("folder-1");
     expect(finalized?.pdfLocalPath).toBeUndefined();
+    expect(finalized?.pdfDataHash).toBeTruthy();
+    expect(finalized?.calendarDataHash).toBeTruthy();
+    expect(finalized?.draftDataHash).toBeTruthy();
+    expect(finalized?.finalizedAt).toBeTruthy();
   });
 
   it("verwendet den gespeicherten Ordner auch nach einer Datumskorrektur im Doc", async () => {
@@ -227,5 +255,70 @@ describe("finalize", () => {
     await commandFinalize(parseArgs(["finalize", "A-261122-01"]), cfg);
 
     expect(globalThis.__testOffers[0]?.pdfLocalPath).toBe("/tmp/mirror/05.12.2026/A-261122-01.pdf");
+  });
+
+  it("--pdf-only erzeugt PDF, aber weder Kalendertermine noch Entwurf", async () => {
+    globalThis.__testOffers = [offer()];
+    await commandFinalize(parseArgs(["finalize", "A-261122-01", "--pdf-only"]), config());
+    const finalized = globalThis.__testOffers[0];
+
+    expect(calls.pdfUploads).toBe(1);
+    expect(calls.events).toBe(0);
+    expect(calls.drafts).toBe(0);
+    expect(finalized?.calendarAllDayEventId).toBeUndefined();
+    expect(finalized?.draftId).toBeUndefined();
+    expect(finalized?.finalizedAt).toBeUndefined();
+    expect(finalized?.pdfDataHash).toBeTruthy();
+  });
+
+  it("aktualisiert vorhandene PDF und vorhandenen Entwurf statt Duplikate anzulegen", async () => {
+    globalThis.__testOffers = [offer({ pdfId: "pdf-existing", draftId: "draft-existing" })];
+    await commandFinalize(parseArgs(["finalize", "A-261122-01", "--yes"]), config());
+    const finalized = globalThis.__testOffers[0];
+
+    expect(calls.pdfUpdates).toBe(1);
+    expect(calls.pdfUploads).toBe(0);
+    expect(finalized?.pdfId).toBe("pdf-existing");
+    expect(calls.draftUpdates).toBe(1);
+    expect(calls.draftCreates).toBe(0);
+    expect(finalized?.draftId).toBe("draft-existing");
+  });
+
+  it("--new-pdf und --new-draft erzwingen neue Objekte", async () => {
+    globalThis.__testOffers = [offer({ pdfId: "pdf-existing", draftId: "draft-existing" })];
+    await commandFinalize(parseArgs(["finalize", "A-261122-01", "--new-pdf", "--new-draft"]), config());
+    const finalized = globalThis.__testOffers[0];
+
+    expect(calls.pdfUploads).toBe(1);
+    expect(calls.pdfUpdates).toBe(0);
+    expect(finalized?.pdfId).toBe("pdf-id");
+    expect(calls.draftCreates).toBe(1);
+    expect(calls.draftUpdates).toBe(0);
+  });
+
+  it("--from-state liest den Datenblock nicht aus dem Doc", async () => {
+    globalThis.__testOffers = [offer()];
+    await commandFinalize(parseArgs(["finalize", "A-261122-01", "--from-state", "--pdf-only"]), config());
+
+    expect(calls.docReads).toBe(0);
+    expect(calls.writtenBlock).toContain("Angebotsnummer: A-261122-01");
+    expect(calls.writtenBlock).toContain("Mietgebühr LD Maui 28 G3 (Paar)");
+  });
+
+  it("bricht bei abweichender Angebotsnummer im Datenblock ab", async () => {
+    globalThis.__testBlock = globalThis.__testBlock.replace("Angebotsnummer: A-261122-01", "Angebotsnummer: A-261122-02");
+    globalThis.__testOffers = [offer()];
+
+    await expect(commandFinalize(parseArgs(["finalize", "A-261122-01"]), config()))
+      .rejects.toThrow(/Angebotsnummer/);
+    expect(calls.writes).toEqual([]);
+  });
+
+  it("bricht bei storniertem Angebot ab", async () => {
+    globalThis.__testOffers = [offer({ status: "storniert" })];
+
+    await expect(commandFinalize(parseArgs(["finalize", "A-261122-01"]), config()))
+      .rejects.toThrow(/storniert/);
+    expect(calls.writes).toEqual([]);
   });
 });

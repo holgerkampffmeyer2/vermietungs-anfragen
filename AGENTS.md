@@ -29,7 +29,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 - [x] Templates: `angebot-mietvertrag.html` (2 A4), `rechnung.html` (1 A4), `uebergabeprotokoll.html` (1 A4) – Inhalte s/w, Header-Trennbalken mit kontrastreichem Farbverlauf
 - [x] `placeholders.json`, Token-Check, Vitest-Template-Test, ESLint, Typecheck
 - [x] PDF-Render geprüft: 2 / 1 / 1 Seiten, alle Seiten s/w
-- [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (45 grün)
+- [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (65 grün)
 - [x] Drive-Pfad aus `.env`, Datumsordner `dd.MM.yyyy`, stabile Ordner-ID im State, optionale lokale PDF-Spiegel
 - [x] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`) abgeschlossen; Refresh-Token ggf. alle 7 Tage erneuern (`pnpm auth:oauth`)
 - [x] `confirm`, `storno`, `invoice`, `protocol`, `expire` implementiert
@@ -58,7 +58,7 @@ pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
 pnpm start inquiries [--q "Begriff"] # letzte 7 Tage, rein lesend
 pnpm start inspect <gmailId>    # Rohinhalt einer Mail
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
-pnpm start finalize <angebotsnummer> [--dry-run]
+pnpm start finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft] [--from-state] [--new-pdf] [--new-draft] [--yes]
 pnpm start confirm <angebotsnummer> [--dry-run]
 pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
 pnpm start invoice <angebotsnummer> [--dry-run]
@@ -77,6 +77,8 @@ pnpm start template inspect
 4. Erst nach Bestätigung: Google Doc mit Datenblock im Datumsordner; **keine PDF, kein Termin, kein Entwurf**.
 5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position.
 6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
+   - Reissue ohne Termine/Entwurf: `finalize <nr> --from-state --pdf-only --yes`.
+   - Vorhandene `pdfId`/`draftId` werden standardmäßig aktualisiert (`files.update`/`drafts.update`), nicht dupliziert. `--new-pdf`/`--new-draft` erzwingen neue Objekte.
 7. `confirm <nr>` → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen.
 8. `storno <nr>` nur bei Absage → Storno-Rechnung (0 % / 80 % / No-Show 100 %) + Entwurf.
 9. `invoice <nr>` nur auf ausdrücklichen Kundenwunsch.
