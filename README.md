@@ -27,14 +27,14 @@
 
 ## Was es tut
 
-1. **`inquiries`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`)
-2. **`offer`** — Liest Anfrage + Verlauf, extrahiert Positionen/Preise → Google Doc mit Datenblock im Datumsordner (Drive)
-3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise)
-4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
-5. **`confirm`** — bei Kundenzusage Termine auf „Vermietung“ umbenennen, Status `bestätigt`
-6. **Abholung** — vor Ort; danach den Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner legen
+**Bedienung per Coding-Agent (empfohlen, z. B. OpenCode):** Der Agent liest den kompletten Mailverlauf, identifiziert Positionen/Unterpositionen/Preise strukturiert und steuert die CLI. Die CLI führt deterministisch aus (Berechnung, Datenblock, PDF/Drive/Kalender/Entwurf); der Regex-Parser ist nur Sicherheitsnetz.
 
-**Agent-Workflow (empfohlen):** Dieses Projekt wird per Coding-Agent (z. B. OpenCode) bedient. Der Agent liest den kompletten Mailverlauf, identifiziert Positionen/Unterpositionen/Preise strukturiert und übergibt sie an `offer` per `--positions-file <pfad.json>`. Die CLI bleibt deterministisch (Berechnung, Datenblock, PDF/Drive/Kalender/Entwurf); ein Regex-Parser dient nur als Sicherheitsnetz.
+1. **`inquiries` / `inspect`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`) und zeigt den kompletten Mailverlauf/Thread zur Prüfung.
+2. **`offer`** — Erstellt aus Anfrage + Verlauf ein Google Doc mit Datenblock im Datumsordner (Drive). Der Agent übergibt erkannte Positionen bevorzugt strukturiert per `--positions-file <pfad.json>`; fehlende Details werden interaktiv geprüft.
+3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise).
+4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
+5. **`confirm`** — Bei Kundenzusage Termine auf „Vermietung“ umbenennen, Status `bestätigt`.
+6. **Abholung** — Vor Ort; danach den Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner legen.
 
 **Optional, nur auf Aufforderung:** `protocol` (Übergabeprotokoll), `invoice` (Rechnung), `storno` (Absage). Diese Schritte laufen nie automatisch im Standard-Workflow.
 
@@ -155,9 +155,9 @@ Interfaces: `createDraftWithPdf`, `createBlockEvent`, `uploadPdf`, `createDocFro
 ```bash
 pnpm install
 pnpm test:templates   # Token/Asset Check
-pnpm test             # 45 Unit Tests
+pnpm test             # Vitest Unit Tests
 pnpm typecheck        # tsc --noEmit
-pnpm lint             # ESLint Flat Config
+pnpm lint             # ESLint
 ```
 
 ### Template Render-Check
