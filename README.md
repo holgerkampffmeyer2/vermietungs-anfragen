@@ -28,11 +28,13 @@
 ## Was es tut
 
 1. **`inquiries`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`)
-2. **`offer`** — Parst Anfrage, interaktive Review-Daten → Google Doc mit Datenblock im Datumsordner (Drive)
+2. **`offer`** — Liest Anfrage + Verlauf, extrahiert Positionen/Preise → Google Doc mit Datenblock im Datumsordner (Drive)
 3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise)
 4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
 5. **`confirm`** — bei Kundenzusage Termine auf „Vermietung“ umbenennen, Status `bestätigt`
 6. **Abholung** — vor Ort; danach den Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner legen
+
+**Agent-Workflow (empfohlen):** Dieses Projekt wird per Coding-Agent (z. B. OpenCode) bedient. Der Agent liest den kompletten Mailverlauf, identifiziert Positionen/Unterpositionen/Preise strukturiert und übergibt sie an `offer` per `--positions-file <pfad.json>`. Die CLI bleibt deterministisch (Berechnung, Datenblock, PDF/Drive/Kalender/Entwurf); ein Regex-Parser dient nur als Sicherheitsnetz.
 
 **Optional, nur auf Aufforderung:** `protocol` (Übergabeprotokoll), `invoice` (Rechnung), `storno` (Absage). Diese Schritte laufen nie automatisch im Standard-Workflow.
 
@@ -69,6 +71,7 @@ pnpm start finalize A-261202-01 --from-state --pdf-only --yes
 
 ### Voraussetzungen
 - Node.js `>=22`, pnpm
+- **Coding-Agent (empfohlen: [OpenCode](https://opencode.ai))** für den eigentlichen Workflow: Agent liest Anfrage/Verlauf, extrahiert Positionen strukturiert (`--positions-file`) und führt die CLI-Schritte kontrolliert aus
 - Google Cloud Projekt mit APIs: **Gmail, Drive, Docs, Calendar**
 - OAuth Consent Screen (External, Test-User hinzufügen)
 - `drive.file` Scope (App-Ordner only)

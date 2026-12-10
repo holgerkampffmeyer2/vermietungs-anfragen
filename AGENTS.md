@@ -17,24 +17,20 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 
 ## Erste Schritte für Agenten
 
-1. `docs/archive/PLAN.md` lesen – dort stehen die getroffenen Entscheidungen und der Umsetzungsstand.
-2. Diese Datei lesen.
-3. `git status --short` prüfen; nie fremde Änderungen überschreiben.
+1. Diese Datei (`AGENTS.md`) und `README.md` lesen (Workflow, Regeln, Befehle).
+2. `git status --short` prüfen; nie fremde Änderungen überschreiben.
+3. Bei Anfragen zuerst den vollständigen Verlauf lesen (`inquiries`/`inspect`); bei Agent-Nutzung Positionen/Unterpositionen strukturiert ermitteln und als `--positions-file` an `offer` übergeben (siehe unten).
 4. Bei Template-Änderungen: `template/placeholders.json` immer mitziehen.
-5. Nach Änderungen die unter „Definition of Done“ genannten Checks ausführen.
+5. Nach Code-/Template-Änderungen die unter „Definition of Done“ genannten Checks ausführen.
 
-## Aktueller Stand
+> `docs/archive/PLAN.md` ist nur historischer Kontext, keine verbindliche Arbeitsanweisung. Verbindlich sind Code, Tests, `AGENTS.md` und `README.md`.
 
-- [x] Plan, Config/Env-Vorlagen, `.gitignore`, Git-Initialisierung
-- [x] Templates: `angebot-mietvertrag.html` (2 A4), `rechnung.html` (1 A4), `uebergabeprotokoll.html` (1 A4) – Inhalte s/w, Header-Trennbalken mit kontrastreichem Farbverlauf
-- [x] `placeholders.json`, Token-Check, Vitest-Template-Test, ESLint, Typecheck
-- [x] PDF-Render geprüft: 2 / 1 / 1 Seiten, alle Seiten s/w
-- [x] Preislogik, Datenblock-Parser/Renderer, `offer` und `finalize` inkl. Tests (65 grün)
-- [x] Drive-Pfad aus `.env`, Datumsordner `dd.MM.yyyy`, stabile Ordner-ID im State, optionale lokale PDF-Spiegel
-- [x] Google-Cloud-Projekt/OAuth (`docs/oauth-setup.md`) abgeschlossen; Refresh-Token ggf. alle 7 Tage erneuern (`pnpm auth:oauth`)
-- [x] `confirm`, `storno`, `invoice`, `protocol`, `expire` implementiert
-- [x] Dry-Run und Reallauf mit echter Mail und echtem Doc
-- [x] PDF-Render-Fix: Klauselabstände (1 mm) und `copyAssets` nach `output/assets/`; Angebot/Mietvertrag bleibt 2 Seiten
+## Aktueller Stand (kurz)
+
+- Workflow produktiv nutzbar: `inquiries/inspect/offer/finalize/confirm/storno/invoice/protocol/expire/status/resume`.
+- Google Doc ist Master; `finalize` schreibt nur `[ber]`-Werte zurück.
+- Angebote: Multi-Positionen + Paket-Unterpositionen; Agent extrahiert Positionen bevorzugt strukturiert (`--positions-file`), Parser dient als Sicherheitsnetz.
+- Tests/Checks: `pnpm test`, `pnpm test:templates`, `pnpm typecheck`, `pnpm lint`.
 
 ## Befehle
 
