@@ -32,12 +32,13 @@ High-level Struktur für Forker, die den Code verstehen wollen.
 │                    Offer Pipeline                                │
 │                                                                 │
 │  parse/website.ts  ──►  offer/pricing.ts  ──►  offer/data.ts   │
-│       │                     │                    │              │
-│       ▼                     ▼                    ▼              │
-│  ParsedInquiry         cents/Euro,           OfferData         │
-│  (Web3Forms)           VAT, totals           (fields,          │
-│                                                 positionen,     │
-│                                                 totals)         │
+│  (Parser + Freitext-     │                    │              │
+│   Sicherheitsnetz)       │                    │              │
+│       ▲                  ▼                    ▼              │
+│  Agent/LLM liefert     cents/Euro,           OfferData         │
+│  strukturierte         VAT, totals           (fields,          │
+│  Positionen optional                        positionen,        │
+│  via --positions-file                        totals)          │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
                            ▼

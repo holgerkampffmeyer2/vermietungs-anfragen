@@ -57,7 +57,7 @@ pnpm start doctor               # Konfiguration/Tokens prüfen (read-only)
 pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
 pnpm start inquiries [--q "Begriff"] # letzte 7 Tage, rein lesend
 pnpm start inspect <gmailId>    # Rohinhalt einer Mail
-pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--dry-run]
+pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--positions-file <pfad.json>] [--dry-run]
 pnpm start finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft] [--from-state] [--new-pdf] [--new-draft] [--yes]
 pnpm start confirm <angebotsnummer> [--dry-run]
 pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
@@ -75,7 +75,7 @@ pnpm start template inspect
 2. `inspect <nr>` → Rohinhalt prüfen, besonders bei Kleinanzeigen und bei Antworten mit Korrekturen (Adresse, Zeiten, Umfang, Preis).
 3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte. Vorgeschlagene Werte mit den Vereinbarungen aus dem Verlauf abgleichen und bei Bedarf überschreiben.
 4. Erst nach Bestätigung: Google Doc mit Datenblock im Datumsordner; **keine PDF, kein Termin, kein Entwurf**.
-5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position.
+5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position. Bei Paketen die Bestandteile als Unterpositionen in der Spalte `Unterpositionen` pflegen (`;`-getrennt); sie erscheinen im Angebot als Unterpunkte.
 6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
    - Reissue ohne Termine/Entwurf: `finalize <nr> --from-state --pdf-only --yes`.
    - Vorhandene `pdfId`/`draftId` werden standardmäßig aktualisiert (`files.update`/`drafts.update`), nicht dupliziert. `--new-pdf`/`--new-draft` erzwingen neue Objekte.
@@ -104,7 +104,9 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 - `offer` mit `--q` (und bei Bedarf `--id <gmailId>`) auf die passende Mail ansetzen. `--id` muss in den Suchtreffern enthalten sein, sonst bricht der Befehl ab; im Zweifel dieselbe Suche zusätzlich als `--q` mitgeben.
 - `--source website` filtert nur auf den Formular-Betreff und findet keine Antworten. Für Verläufe `--q` verwenden; `--source kleinanzeigen|direct` hat aktuell keinen eigenen Filter.
 - Die vom Parser vorgeschlagenen Werte sind nur Vorschläge. Jedes Feld im interaktiven Lauf bewusst prüfen und mit den Aussagen aus dem Verlauf überschreiben: Name, Email, Adresse, Technik/Umfang, Abhol- und Rückgabezeit, Positionen, Preis.
-- Freitext-Mails werden nicht automatisch geparst; Details werden im `offer`-Lauf manuell eingegeben. Katalogpreise und `DEFAULT_*`-Werte sind Vorschläge, keine Vereinbarung.
+- Bei Agent-Nutzung (bevorzugt): Positionen/Unterpositionen aus Formular + komplettem Verlauf mit dem LLM strukturiert ermitteln und als `--positions-file <pfad.json>` übergeben (Format: `[{ "description": "...", "grossEuro": 160, "subItems": ["..."] }]`). Der Regex-Parser ist nur Sicherheitsnetz für offensichtliche Freitext-Fälle.
+- Freitext-Mails werden nicht automatisch vollständig geparst; Details werden im `offer`-Lauf manuell geprüft/ergänzt. Katalogpreise und `DEFAULT_*`-Werte sind Vorschläge, keine Vereinbarung.
+- Bei Paket-Anfragen (z. B. Partypaket, Akku-Party-Paket) die Paket-Inhalte immer als Unterpositionen einzeln aufführen – im Angebot als Unterpunkte unter der Paket-Position, im Datenblock in der Spalte `Unterpositionen` mit `;` getrennt. Keine Paket-Position ohne sichtbare Bestandteile; zusätzliche Einzelgeräte als eigene Positionen ergänzen.
 - Vereinbarte Preise, Sonderleistungen, Rabatte oder abweichende Zeiten aus der Mail im Review-Screen explizit nennen und vor dem Schreiben bestätigen lassen.
 - Kontaktdaten aus der Signatur (Telefon) und Anlass/Zweck aus dem Freitext übernehmen, sofern sie für Angebot oder Übergabe relevant sind.
 - Nichts erfinden: Fehlt eine Angabe im Verlauf, gezielt nachfragen.

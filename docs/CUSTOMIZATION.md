@@ -116,8 +116,8 @@ Jedes Feld hat:
 ```json
 "positionsTable": {
   "heading": "Positionen",
-  "columns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto"],
-  "inputColumns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto"],
+  "columns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto", "Unterpositionen"],
+  "inputColumns": ["Beschreibung", "Menge", "Einheit", "MwSt %", "Netto", "Brutto", "Unterpositionen"],
   "calculatedColumns": ["Netto", "Brutto"],
   "emptyRowsAllowed": 3
 }
@@ -126,6 +126,7 @@ Jedes Feld hat:
 - `inputColumns` — Welche Spalten Mensch editieren darf
 - `calculatedColumns` — Werden vom Tool mit `[ber]` überschrieben
 - Genau **eine** Preisspalte pro Zeile ausfüllen (Netto **oder** Brutto)
+- `Unterpositionen` — Paket-Bestandteile als `;`-getrennte Liste (z. B. `2x JBL Partyboxen; Laserbar; Mikrofon`). Im PDF als Unterpunkte unter der Position gerendert. **Bei Paketen immer befüllen**, keine Paket-Position ohne sichtbare Bestandteile.
 
 ### 2.3 Berechnete Werte (`calculated[]`)
 

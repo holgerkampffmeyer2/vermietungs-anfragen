@@ -132,7 +132,7 @@ Details: [`docs/oauth-setup.md`](docs/oauth-setup.md)
 
 ### Datenblock-Schema → `config/template-map.json`
 - `fields[]` — Editierbare Felder (Label, Token, Format, Required)
-- `positionsTable` — Spalten, Input/Calculated Columns
+- `positionsTable` — Spalten, Input/Calculated Columns (inkl. `Unterpositionen` für Paket-Bestandteile, `;`-getrennt)
 - `calculated[]` — `[ber]`-Summen (Netto, MwSt, Brutto, Gesamt)
 
 ### Templates → `template/*.html`

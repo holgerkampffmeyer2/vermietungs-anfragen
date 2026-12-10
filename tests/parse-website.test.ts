@@ -58,6 +58,23 @@ describe("Website-Anfragen", () => {
     expect(defaultTimes("28.11.2026", "17:00", "12:00")?.returnDate).toBe("29.11.2026");
   });
 
+  it("erkennt mehrere Positionen aus Freitext-Notizen (Merkliste leer)", () => {
+    const html = `<div>
+      <div><div style="font-weight:bold">Miettermin</div><div>2027-07-17</div></div>
+      <div><div style="font-weight:bold">Anlass</div><div>Hochzeit</div></div>
+      <div><div style="font-weight:bold">Gewünschte Technik</div><div>Lautsprecher und Licht</div></div>
+      <div><div style="font-weight:bold">Name</div><div>Matthias Dengler</div></div>
+      <div><div style="font-weight:bold">Email</div><div>mat.dengler@gmail.com</div></div>
+      <div><div style="font-weight:bold">Merkliste</div><div></div></div>
+      <div><div style="font-weight:bold">Weitere Informationen</div><div>Hi, für unsere Hochzeit möchten wir gerne das Partypaket für 160€/Tag buchen. Gerne zusätzlich auch noch ein Showlight LED StageBar 216x LEDS für 15€/Tag. Ist das verfügbar?</div></div>
+    </div>`;
+    const parsed = parseWebsiteMail(html, "notify@web3forms.com", "Neue Anfrage");
+    expect(parsed.positions).toEqual([
+      { description: "Partypaket", grossCents: 16000 },
+      { description: "Showlight LED StageBar 216x LEDS", grossCents: 1500 }
+    ]);
+  });
+
   it("parst echte Web3Forms-Mail (anonymisierte Fixture) korrekt", () => {
     const html = readFileSync("tests/fixtures/web3forms-tatjana-anonymized.html", "utf8");
     const parsed = parseWebsiteMail(html, '"Sound & Licht Stuttgart Kontaktformular" <notify@web3forms.com>', "Neue Anfrage von soundundlicht-stuttgart.de");

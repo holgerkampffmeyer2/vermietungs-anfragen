@@ -8,6 +8,7 @@ import { createDocFromHtml, driveClient } from "../google/drive.js";
 import { ensureOfferFolder } from "../google/folder.js";
 import { docsClient, insertTextAtStart } from "../google/docs.js";
 import { gmailClient, readMessage, searchInquiries } from "../google/gmail.js";
+import { readFileSync } from "node:fs";
 import { findProduct, loadCatalog } from "../offer/catalog.js";
 import { parseDataBlock, serializeDataBlock } from "../offer/data.js";
 import { centsToEuros, eurosToCents, netFromGross, totalsFor } from "../offer/pricing.js";
@@ -108,15 +109,40 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   const returnTime = await ask("Rückgabuhrzeit", times.returnTime);
 
   const catalog = loadCatalog(config.paths.catalog);
-  const parsedPositions = parsed.positions.length > 0
-    ? parsed.positions
-    : [{ description: technique, grossCents: conversation.agreedPrice ?? 0 }];
+  const positionsFile = optionString(args, "positions-file");
+  const filePositions = positionsFile
+    ? (JSON.parse(readFileSync(positionsFile, "utf8")) as Array<{ description: string; grossCents?: number; grossEuro?: number; subItems?: string[] | string }>)
+        .map((p) => ({
+          description: String(p.description ?? "").trim(),
+          grossCents: typeof p.grossCents === "number" ? p.grossCents : typeof p.grossEuro === "number" ? Math.round(p.grossEuro * 100) : 0,
+          subItems: Array.isArray(p.subItems) ? p.subItems : typeof p.subItems === "string" ? p.subItems.split(";").map((x) => x.trim()).filter(Boolean) : undefined
+        }))
+        .filter((p) => p.description.length > 0)
+    : undefined;
+  const parsedPositions = filePositions && filePositions.length > 0
+    ? filePositions
+    : parsed.positions.length > 0
+      ? [...parsed.positions]
+      : [{ description: technique, grossCents: conversation.agreedPrice ?? 0 }];
 
-  const positionen = [];
-  for (const [index, pos] of parsedPositions.entries()) {
-    const desc = await ask(`Position ${index + 1} Beschreibung`, pos.description);
+  console.log(`\nErkannte Positionen (${parsedPositions.length}):`);
+  parsedPositions.forEach((p, i) => {
+    const price = p.grossCents > 0 ? ` (${centsToEuros(p.grossCents)} € brutto)` : "";
+    console.log(`  ${i + 1}. ${p.description}${price}`);
+  });
+  if (parsedPositions.length <= 1 && (parsed.notes ?? "").length > 40) {
+    console.log("  Hinweis: Freitext enthält Details – bitte prüfen, ob weitere Positionen fehlen.");
+  }
+
+  const positionen: OfferData["positionen"] = [];
+  const collectPosition = async (index: number, suggestion: { description: string; grossCents: number; subItems?: string[] }): Promise<boolean> => {
+    const desc = await ask(`Position ${index + 1} Beschreibung (leer = überspringen)`, suggestion.description);
+    if (!desc.trim()) {
+      console.log(`  Position ${index + 1} übersprungen.`);
+      return false;
+    }
     const product = findProduct(catalog, desc);
-    const suggestionCents = pos.grossCents > 0 ? pos.grossCents : product ? Math.round(product.priceValue * 100) : 0;
+    const suggestionCents = suggestion.grossCents > 0 ? suggestion.grossCents : product ? Math.round(product.priceValue * 100) : 0;
     const grossSuggestion = suggestionCents > 0 ? centsToEuros(suggestionCents) : "";
     const grossText = await ask(`Position ${index + 1} brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
     const grossCentsResult = eurosToCents(grossText);
@@ -124,9 +150,13 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
       throw new Error(`Ungültiger Mietpreis für Position ${index + 1}: ${grossText}`);
     }
     const grossCents = grossCentsResult.value;
-    const subItemsSuggestion = index === 0 ? conversation.subItems.join("; ") : "";
+    const explicitSuggestion = (suggestion.subItems ?? []).join("; ");
+    const conversationSuggestion = index === 0 && positionen.length === 0 ? conversation.subItems.join("; ") : "";
+    const productFeatures = product?.features?.filter((item) => item.trim().length > 0) ?? [];
+    const isPackage = product?.category === "Paket" || /paket/i.test(product?.title ?? "") || /paket/i.test(desc);
+    const subItemsSuggestion = explicitSuggestion || conversationSuggestion || (isPackage && productFeatures.length > 0 ? productFeatures.join("; ") : "");
     const subItemsText = await ask(
-      `Position ${index + 1} Unterpositionen (mit ; getrennt)`,
+      `Position ${index + 1} Unterpositionen (mit ; getrennt${isPackage ? ", Paket-Inhalt" : ""})`,
       subItemsSuggestion
     );
     const subItems = subItemsText.split(";").map((item) => item.trim()).filter(Boolean);
@@ -140,6 +170,19 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
       priceInput: "gross" as const,
       subItems: subItems.length > 0 ? subItems : undefined
     });
+    return true;
+  };
+
+  for (let index = 0; index < parsedPositions.length; index += 1) {
+    await collectPosition(index, parsedPositions[index] as { description: string; grossCents: number; subItems?: string[] });
+  }
+
+  while (await confirm(positionen.length === 0 ? "Position hinzufügen? (mindestens 1 nötig)" : "Weitere Position hinzufügen?")) {
+    await collectPosition(positionen.length, { description: "", grossCents: 0 });
+  }
+
+  if (positionen.length === 0) {
+    throw new Error("Keine Positionen erfasst. Angebot abgebrochen.");
   }
 
   const number = await nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));

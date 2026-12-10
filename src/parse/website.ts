@@ -107,18 +107,86 @@ function parseEuroCents(value: string): number | null {
   return whole * 100 + Number(frac || "0");
 }
 
+function normalizePositionDescription(value: string): string {
+  return value
+    .replace(/^[-*•]+\s*/, "")
+    .replace(/^\d+[.)]\s+/, "")
+    .replace(/^(?:gerne\s+)?(?:zusätzlich(?:\s+auch)?(?:\s+noch)?|plus|und|auch)\s+(?=\S)/i, "")
+    .replace(/^(?:noch\s+)?(?:ein|eine|einen|einem|einer|das|die|der|den|dem)\s+(?=\S)/i, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.,;:!?]+$/, "");
+}
+
+function pushPosition(positions: ParsedPosition[], description: string, grossCents: number): void {
+  const cleaned = normalizePositionDescription(description);
+  if (!cleaned || cleaned.length < 3) return;
+  if (/^(?:hi|hallo|hey|guten tag|moin|viele grüße|viele gruesse|danke|ist das|wäre das|waere das)$/i.test(cleaned)) return;
+  if (/\b(verfügbar|verfuegbar|anfrage|buchen|reservier|fragen)\b/i.test(cleaned) && !/\b(paket|lautsprecher|box|mikrofon|licht|stagebar|nebel|mischpult|subwoofer|partybox|led)\b/i.test(cleaned)) return;
+  const key = cleaned.toLowerCase();
+  const existing = positions.find((p) => p.description.toLowerCase() === key);
+  if (existing) {
+    if (existing.grossCents === 0 && grossCents > 0) existing.grossCents = grossCents;
+    return;
+  }
+  positions.push({ description: cleaned, grossCents });
+}
+
 export function parseWishlistPositions(value: string | undefined): ParsedPosition[] {
   if (!value) return [];
-  return value.split(/\n+/).map((line) => line.trim()).filter(Boolean).flatMap((line) => {
-    if (/^gewünschte geräte|^visitor ip:|^don't want these emails|^manage notifications|^this e-mail was sent from|^powered by$|^web3forms$|^report spam|^https?:\/\//i.test(line)) return [];
+  const positions: ParsedPosition[] = [];
+  for (const line of value.split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+    if (/^gewünschte geräte|^visitor ip:|^don't want these emails|^manage notifications|^this e-mail was sent from|^powered by$|^web3forms$|^report spam\b|^https?:\/\//i.test(line)) continue;
     const m = line.match(/^(.+?)\s*\(ab\s*(\d+[\.,]?\d*)\s*€\s*\/\s*Tag\)$/i);
     if (m) {
       const grossCents = parseEuroCents(m[2] ?? "");
-      if (grossCents && grossCents > 0) return [{ description: m[1].trim(), grossCents }];
+      if (grossCents && grossCents > 0) pushPosition(positions, m[1] ?? "", grossCents);
+      continue;
     }
     const cleaned = line.replace(/\s*\(ab\s+[^)]*\)\s*$/i, "").trim();
-    return cleaned ? [{ description: cleaned, grossCents: 0 }] : [];
-  });
+    pushPosition(positions, cleaned, 0);
+  }
+  return positions;
+}
+
+/**
+ * Extrahiert Positionen aus Freitext (z. B. "Partypaket für 160€/Tag ... zusätzlich LED Stage Bar für 15€/Tag").
+ * Konservativ: nur Segmente mit erkennbarem Preis und Technik-Begriff.
+ */
+export function parsePositionsFromText(value: string | undefined): ParsedPosition[] {
+  if (!value) return [];
+  const positions: ParsedPosition[] = [];
+  const text = value.replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  const segments = text.split(/(?:\n+|[.!?]+\s+|\s+(?:und\s+)?(?:zusätzlich|zusaetzlich)(?:\s+auch)?(?:\s+noch)?\s+|\s+plus\s+|\s*;\s*)/i);
+  for (const segment of segments) {
+    const s = segment.trim();
+    if (!s) continue;
+    const hasTech = /\b(paket|partypaket|lautsprecher|box(?:en)?|partybox|mikrofon|licht|stagebar|led|laser|nebel|mischpult|subwoofer|monitor|beamer|moving head|powerstation|kabel|stativ|dj)\b/i.test(s);
+    const priceRe = /(\d{1,3}(?:[.\s]\d{3})*|\d+)(?:[.,](\d{1,2}))?\s*€(?:\s*\/\s*tag)?/ig;
+    let match: RegExpExecArray | null;
+    let picked = false;
+    while ((match = priceRe.exec(s)) !== null) {
+      if (!hasTech) continue;
+      const grossCents = parseEuroCents(match[0]);
+      if (!grossCents || grossCents <= 0) continue;
+      let desc = s.slice(0, match.index);
+      desc = desc.replace(/.*?\b(?:buchen|mieten|anfragen|nehmen|hätten|haetten|brauchen|würden|wuerden|möchten|moechten|gerne)\b[^A-Za-zÄÖÜäöüß0-9]*/i, "");
+      desc = desc.replace(/\b(?:für|fuer|zu|je|preis|kosten|kostet|à|a)\b\s*$/i, "");
+      desc = normalizePositionDescription(desc);
+      // häufige Einleitung vor erstem Produkt entfernen
+      desc = desc.replace(/^.*?\b(?:gerne|noch)\b\s+/i, (m0) => /paket|lautsprecher|box|mikrofon|licht|stagebar|led|laser|nebel|mischpult|subwoofer|beamer|dj/i.test(desc.slice(m0.length)) ? "" : m0);
+      if (desc.length < 3) continue;
+      pushPosition(positions, desc, grossCents);
+      picked = true;
+    }
+    if (picked) continue;
+    // Ohne Preis nur übernehmen, wenn Segment wie eine klare Produktzeile aussieht
+    if (hasTech && /^(?:[-*•]|\d+\.|(?:zusätzlich|zusaetzlich|plus)\b)/i.test(s)) {
+      pushPosition(positions, s, 0);
+    }
+  }
+  return positions;
 }
 
 export function parseWebsiteMail(body: string, sender: string, subject: string): ParsedInquiry {
@@ -140,6 +208,17 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
   const occasionParts = [get("occasion"), get("music") ? `Musikwiedergabe: ${get("music")}` : ""].filter(Boolean);
   const notesRaw = get("notes") ?? "";
   const notes = notesRaw.replace(/^Gewünschte Geräte aus der Merkliste:?[\s\S]*$/i, "").trim() || undefined;
+  const notePositions = parsePositionsFromText(notes);
+  const positions = [...merklistePositions];
+  for (const pos of notePositions) {
+    const key = pos.description.toLowerCase();
+    const existing = positions.find((p) => p.description.toLowerCase() === key);
+    if (existing) {
+      if (existing.grossCents === 0 && pos.grossCents > 0) existing.grossCents = pos.grossCents;
+      continue;
+    }
+    positions.push(pos);
+  }
   return {
     source: "website",
     sender,
@@ -152,6 +231,6 @@ export function parseWebsiteMail(body: string, sender: string, subject: string):
     technique,
     miettermin: get("miettermin") ?? "",
     notes,
-    positions: merklistePositions
+    positions
   };
 }
