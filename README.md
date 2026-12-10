@@ -112,9 +112,9 @@ Details: [`docs/oauth-setup.md`](docs/oauth-setup.md)
 │   ├── steps.ts             # Workflow-Schritte (Type-safe Enum)
 │   ├── result.ts            # Result<T,E> Type für Error Handling
 │   ├── google/              # Gmail, Drive, Docs, Calendar (mit Retry/Backoff)
-│   ├── parse/website.ts     # Web3Forms Parser
+│   ├── parse/               # website.ts + conversation.ts (Anfrage/Thread-Parsing)
 │   ├── offer/               # Catalog, Pricing, Data Block, Render
-│   └── commands/            # offer, finalize, confirm, storno, invoice, protocol, expire
+│   └── commands/            # auth, doctor, setup, inquiries, inspect, offer, finalize, confirm, storno, invoice, protocol, expire, status, resume, template
 ├── state/                   # counter.json, offers.json (gitignored)
 ├── .secrets/                # client_secret.json, token.json (gitignored)
 └── output/                  # Generierte HTML/PDF (gitignored)

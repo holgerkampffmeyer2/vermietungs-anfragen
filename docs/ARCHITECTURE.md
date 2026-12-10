@@ -96,17 +96,23 @@ interface OfferState {
 
 | Command | Phase | Schreibt | Liest |
 |---------|-------|----------|-------|
+| `auth` | Setup | Token/Secret (lokal) | OAuth Client |
+| `doctor` | Setup | — | Config/Env/Tokens (read-only) |
+| `setup` | Setup | Drive-App-Ordner-ID in config | Drive |
 | `inquiries` | Search | — | Gmail (read-only) |
 | `inspect` | Search | — | Gmail (raw) |
-| `offer` | Prepare | State, Drive Folder, Doc, DataBlock | Gmail, Catalog |
+| `offer` | Prepare | State, Drive Folder, Doc, DataBlock | Gmail, Catalog, optional `--positions-file` |
 | `finalize` | Finalize | Doc ([ber]), PDF, Drive, Calendar, Draft, State | Doc, State |
 | `confirm` | Lifecycle | Calendar (rename), State | State |
 | `storno` | Lifecycle | Invoice PDF, Drive, Draft, State | State |
 | `invoice` | Lifecycle | Invoice PDF, Drive, Draft, State | State |
 | `protocol` | Lifecycle | Protocol PDF, Drive, State | State |
 | `expire` | Lifecycle | — | State (read-only) |
+| `status` | Info | — | State |
+| `resume` | Info | — | State (zeigt fehlende Schritte) |
+| `template` | Info | — | Template/Schema |
 
-**Prinzip:** Jeder Command ist eigenständig, nutzt gemeinsame Utils (`state.ts`, `google/*`, `offer/*`).
+**Prinzip:** Jeder Command ist eigenständig, nutzt gemeinsame Utils (`state.ts`, `google/*`, `offer/*`). Der Agent liest den Mailverlauf und liefert strukturierte Positionen; die Commands bleiben deterministisch.
 
 ---
 

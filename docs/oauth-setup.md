@@ -1,6 +1,6 @@
 # Google-Cloud- und OAuth-Einrichtung
 
-Diese Anleitung gehört zum Plan in `PLAN.md`. Ziel: Ein OAuth-Client vom Typ „Desktop-App“, der bei der ersten Nutzung den Browser öffnet und danach lokal gespeicherte Tokens verwendet.
+Ziel: Ein OAuth-Client vom Typ „Desktop-App“, der bei der ersten Nutzung den Browser öffnet und danach lokal gespeicherte Tokens verwendet. Das Projekt wird typischerweise per Coding-Agent (z. B. OpenCode) bedient; die OAuth-/Setup-Befehle unten werden einmalig manuell ausgeführt.
 
 ## 1. Google-Cloud-Projekt anlegen
 
