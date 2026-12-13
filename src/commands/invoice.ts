@@ -2,7 +2,7 @@ import { join, resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { Readable } from "node:stream";
 import type { CliArgs } from "../cli.js";
-import { isDryRun } from "../cli.js";
+import { isDryRun, hasFlag } from "../cli.js";
 import type { AppConfig } from "../config.js";
 import { createOAuthClient } from "../google/auth.js";
 import { driveClient, uploadPdf } from "../google/drive.js";
@@ -20,11 +20,13 @@ function invoiceNumber(offerNumber: string): string {
 
 export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<void> {
   const number = args.positionals[0];
-  if (!number) throw new Error("Verwendung: invoice <angebotsnummer> [--dry-run]");
+  if (!number) throw new Error("Verwendung: invoice <angebotsnummer> [--dry-run] [--paid-at-pickup]");
   const offer = (await loadOffers(config.paths.state)).find((e) => e.number === number);
   if (!offer?.offerData) throw new Error(`Angebot ${number} nicht gefunden oder ohne Angebotsdaten`);
   const missingBank = [config.env.BANK_NAME, config.env.BANK_IBAN, config.env.BANK_BIC].filter((v) => !v);
   if (missingBank.length > 0) throw new Error("Bankdaten fehlen in .env: BANK_NAME/BANK_IBAN/BANK_BIC");
+
+  const paidAtPickup = hasFlag(args, "paid-at-pickup");
 
   const data = offer.offerData;
   const invNr = offer.invoiceNumber ?? invoiceNumber(number);
@@ -43,6 +45,11 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
           <td class="num">${centsToEuros(p.grossCents)}</td>
         </tr>`;
   }).join("\n");
+
+  const zahlungshinweis = paidAtPickup
+    ? "Der Betrag wurde bei Abholung bezahlt."
+    : "Bitte überweisen Sie den Rechnungsbetrag innerhalb von 14 Tagen auf das unten genannte Konto. Als Verwendungszweck geben Sie bitte Rechnung " + invNr + " an.";
+
   const values: Record<string, string> = {
     RECHNUNGSNUMMER: invNr, RECHNUNGSTYP: "Rechnung",
     RECHNUNG_LEAD: "anbei erhalten Sie die Rechnung für die Vermietung.",
@@ -52,7 +59,7 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
     NETTO: centsToEuros(data.totals.nettoCents), MWST_BETRAG: centsToEuros(data.totals.mwstCents),
     GESAMT: centsToEuros(data.totals.bruttoCents), ZAHLUNGSFRIST: "14 Tagen",
     VERWENDUNGSZWECK: `Rechnung ${invNr}`,
-    ZAHLUNGSHINWEIS: "Bitte überweisen Sie den Rechnungsbetrag innerhalb von 14 Tagen auf das unten genannte Konto. Als Verwendungszweck geben Sie bitte Rechnung " + invNr + " an.",
+    ZAHLUNGSHINWEIS: zahlungshinweis,
     BANK: config.env.BANK_NAME ?? "", IBAN: config.env.BANK_IBAN ?? "", BIC: config.env.BANK_BIC ?? ""
   };
 

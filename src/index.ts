@@ -35,7 +35,7 @@ const help = `Verfügbare Befehle:
   template inspect                        Tokens und Datenblock-Schema anzeigen
   confirm <nr> [--dry-run]                Zusage: Termine auf Vermietung umbenennen
   storno <nr> [--grund ...] [--dry-run]   Storno-Rechnung + Entwurf
-  invoice <nr> [--dry-run]                Rechnung (nur auf ausdrückliche Aufforderung)
+  invoice <nr> [--dry-run] [--paid-at-pickup]  Rechnung (nur auf ausdrückliche Aufforderung)
   protocol <nr> [--dry-run]               Übergabeprotokoll (nur auf Aufforderung)
   expire                                  abgelaufene Reservierungen anzeigen
 `;

@@ -131,13 +131,61 @@ function parsePdfText(text: string): Partial<ParsedOffer> | null {
   const kautionMatch = text.match(/Kaution.*?(\d+[.,]?\d*)\s*[€€]/i);
   const kaution = kautionMatch ? parseFloat(kautionMatch[1].replace(",", ".")) : 200;
 
-  // Unterpositionen aus Mietvertrag extrahieren
+  // Unterpositionen aus Mietvertrag extrahieren – robust & konfigurierbar
   const subItems: string[] = [];
   const mietobjektMatch = text.match(/Mietobjekt[\s\S]*?Bezeichnung([\s\S]*?)(?:Mietzeit|Miete)/i);
   if (mietobjektMatch) {
     const itemsText = mietobjektMatch[1];
-    const itemLines = itemsText.split("\n").map((l) => l.trim().replace(/^[-•]\s*/, "")).filter((l) => l && !l.includes("Einweisung"));
-    subItems.push(...itemLines);
+    const rawLines = itemsText.split("\n")
+      .map((l) => l.trim().replace(/^[-•]\s*/, ""))
+      .filter((l) => l && !l.includes("Einweisung"));
+
+    // Heuristik: Equipment-Zeilen enthalten meist Stückzahlen, "x", "Stück", "Kabel", "Mischpult", "Mikrofon", "Lautsprecher", "Licht", "Laser", "Nebel", "Stativ", "Fernbedienung", "Adapter", "Klinke", "XLR"
+    const equipmentKeywords = [
+      "x ", "× ", "Stück", "Stk", "Kabel", "Mischpult", "Mikrofon", "Lautsprecher",
+      "Licht", "Laser", "Nebel", "Stativ", "Fernbedienung", "Adapter", "Klinke",
+      "XLR", "Par ", "LED", "Subwoofer", "Fullrange", "Bassreflex", "Partybox",
+      "JBL", "LD ", "Maui", "Yamaha", "Eurolite", "KLS", "Showlight", "Stage Bar",
+      "Akku", "Funk", "Drahtlos", "Verbinder", "Stecker", "Verlängerung",
+      "Mietgebühr", "Partypaket", "DJ-Paket", "Lichtpaket"
+    ];
+    const noisePatterns = [
+      /^[\d.,]+\s*€$/,                    // nur Preis
+      /^Gesamtpreis:/i,
+      /^Nettopreis:/i,
+      /Mehrwertsteuer/i,
+      /Zahlungskonditionen/i,
+      /Barzahlung|Überweisung|Paypal|IBAN/i,
+      /freundlichen Grüße/i,
+      /^Holger Kampffmeyer$/i,
+      /^-\s*\d+\s+of\s+\d+/i,
+      /Mietvertrag|Musikanlage|Zubehör/i,
+      /^Preis$/i,
+      /^Anlage$/i,
+      /^Zubehör$/i,
+      /^Angebot\s+\w+/i,
+      /^Pos\.\s*\d+/i,
+      /^An:/i,
+      /^Zwischen\s+dem/i,
+      /^Der\s+(Vermieter|Mieter)/i,
+      /^das\s+/i,                          // Fortsetzungen wie "das Mischpult..."
+      /^für\s+den\s+/i,                    // "für den Anschluss..."
+      /^mit\s+/i,                          // "mit..."
+      /^inkl\./i,                          // "inkl. ..."
+      /^\(.*\)$/,                          // nur Klammern
+      /^\d+\s*[-–]\s*$/,                   // "1 -" ohne Inhalt
+    ];
+
+    for (const line of rawLines) {
+      const isNoise = noisePatterns.some((rx) => rx.test(line));
+      const looksLikeEquipment = equipmentKeywords.some((kw) => line.toLowerCase().includes(kw.toLowerCase()));
+      // Heuristik: Zeile ist Equipment wenn sie Equipment-Keywords enthält UND kein Noise ist
+      // ODER wenn sie mit Zahl + "x" oder "Stück" beginnt (typisch für Positionen)
+      const startsWithQty = /^\d+\s*[x×]\s/.test(line) || /^\d+\s*Stück\b/i.test(line) || /^\d+\s*Stk\b/i.test(line);
+      if (!isNoise && (looksLikeEquipment || startsWithQty)) {
+        subItems.push(line);
+      }
+    }
   }
 
   // Original-Angebotsnummer als A-... für unser System
