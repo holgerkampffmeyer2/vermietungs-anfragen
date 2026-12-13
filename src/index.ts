@@ -28,6 +28,8 @@ const help = `Verfügbare Befehle:
   finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft]
            [--from-state] [--new-pdf] [--new-draft] [--yes]
                                           Doc lesen, PDF, Termine, Entwurf
+  import-pdf <pdf-datei> [--invoice] [--dry-run]
+                                           PDF-Angebot importieren, State anlegen, optional Rechnung
   status [<angebotsnummer>]               Status und veraltete Artefakte anzeigen
   resume <angebotsnummer>                 Fehlende und veraltete Schritte anzeigen
   template inspect                        Tokens und Datenblock-Schema anzeigen
