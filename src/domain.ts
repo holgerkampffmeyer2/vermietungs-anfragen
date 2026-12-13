@@ -1,4 +1,4 @@
-export type InquirySource = "website" | "kleinanzeigen" | "direct";
+export type InquirySource = "website" | "kleinanzeigen" | "direct" | "pdf";
 
 export interface Inquiry {
   gmailId: string;

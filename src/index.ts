@@ -5,6 +5,7 @@ import { optionString, parseArgs } from "./cli.js";
 import { commandConfirm } from "./commands/confirm.js";
 import { commandExpire } from "./commands/expire.js";
 import { commandFinalize } from "./commands/finalize.js";
+import { commandImportPdf } from "./commands/import-pdf.js";
 import { commandInvoice } from "./commands/invoice.js";
 import { commandOffer } from "./commands/offer.js";
 import { commandProtocol } from "./commands/protocol.js";
@@ -154,6 +155,9 @@ async function main(): Promise<void> {
       console.log(`Datenblock: ${schema.blockStart} … ${schema.blockEnd}`);
       break;
     }
+    case "import-pdf":
+      await commandImportPdf(args, config);
+      break;
     case "auth":
       console.log("OAuth-Consent: pnpm auth:oauth");
       break;
