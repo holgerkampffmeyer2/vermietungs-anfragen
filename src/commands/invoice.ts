@@ -28,16 +28,21 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
 
   const data = offer.offerData;
   const invNr = offer.invoiceNumber ?? invoiceNumber(number);
-  const rows = data.positionen.map((p, i) => `
+  const rows = data.positionen.map((p, i) => {
+    const subItemsHtml = p.subItems && p.subItems.length > 0
+      ? `<div class="pos-subitems">${p.subItems.map((si) => `<div class="subitem">• ${escapeHtml(si)}</div>`).join("")}</div>`
+      : "";
+    return `
         <tr>
           <td class="pos-nr">${i + 1}.</td>
-          <td><strong>${escapeHtml(p.description)}</strong></td>
+          <td><strong>${escapeHtml(p.description)}</strong>${subItemsHtml}</td>
           <td class="qty">${formatQuantity(p.quantity)}</td>
           <td class="unit">${escapeHtml(p.unit)}</td>
           <td class="vat">${formatVatPercent(p.vatBasisPoints)}</td>
           <td class="num">${centsToEuros(p.netCents)}</td>
           <td class="num">${centsToEuros(p.grossCents)}</td>
-        </tr>`).join("\n");
+        </tr>`;
+  }).join("\n");
   const values: Record<string, string> = {
     RECHNUNGSNUMMER: invNr, RECHNUNGSTYP: "Rechnung",
     RECHNUNG_LEAD: "anbei erhalten Sie die Rechnung für die Vermietung.",
@@ -47,6 +52,7 @@ export async function commandInvoice(args: CliArgs, config: AppConfig): Promise<
     NETTO: centsToEuros(data.totals.nettoCents), MWST_BETRAG: centsToEuros(data.totals.mwstCents),
     GESAMT: centsToEuros(data.totals.bruttoCents), ZAHLUNGSFRIST: "14 Tagen",
     VERWENDUNGSZWECK: `Rechnung ${invNr}`,
+    ZAHLUNGSHINWEIS: "Bitte überweisen Sie den Rechnungsbetrag innerhalb von 14 Tagen auf das unten genannte Konto. Als Verwendungszweck geben Sie bitte Rechnung " + invNr + " an.",
     BANK: config.env.BANK_NAME ?? "", IBAN: config.env.BANK_IBAN ?? "", BIC: config.env.BANK_BIC ?? ""
   };
 
