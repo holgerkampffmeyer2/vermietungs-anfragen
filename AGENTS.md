@@ -27,9 +27,11 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 
 ## Aktueller Stand (kurz)
 
-- Workflow produktiv nutzbar: `inquiries/inspect/offer/finalize/confirm/storno/invoice/protocol/expire/status/resume`.
+- Workflow produktiv nutzbar: `inquiries/inspect/import-pdf/offer/finalize/confirm/storno/invoice/protocol/expire/status/resume`.
 - Google Doc ist Master; `finalize` schreibt nur `[ber]`-Werte zurück.
 - Angebote: Multi-Positionen + Paket-Unterpositionen; Agent extrahiert Positionen bevorzugt strukturiert (`--positions-file`), Parser dient als Sicherheitsnetz.
+- **PDF-Import:** `import-pdf` liest existierende PDFs, extrahiert Daten (Kunde, Positionen, Preise, Equipment-Unterpositionen) per konfigurierbarem Parser (Equipment-Keywords / Noise-Patterns) und legt State-Eintrag an.
+- **Rechnung:** `invoice` unterstützt `--paid-at-pickup` → Text „Der Betrag wurde bei Abholung bezahlt.“ statt Überweisungsaufforderung.
 - Tests/Checks: `pnpm test`, `pnpm test:templates`, `pnpm typecheck`, `pnpm lint`.
 
 ## Befehle
@@ -53,11 +55,12 @@ pnpm start doctor               # Konfiguration/Tokens prüfen (read-only)
 pnpm start setup [--folder-id <id>] # App-Ordner anlegen/prüfen
 pnpm start inquiries [--q "Begriff"] # letzte 7 Tage, rein lesend
 pnpm start inspect <gmailId>    # Rohinhalt einer Mail
+pnpm start import-pdf <pdf-datei> [--invoice] [--dry-run]   # PDF-Angebot importieren, State anlegen, optional Rechnung
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--positions-file <pfad.json>] [--dry-run]
 pnpm start finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft] [--from-state] [--new-pdf] [--new-draft] [--yes]
 pnpm start confirm <angebotsnummer> [--dry-run]
 pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
-pnpm start invoice <angebotsnummer> [--dry-run]
+pnpm start invoice <angebotsnummer> [--dry-run] [--paid-at-pickup]
 pnpm start protocol <angebotsnummer> [--dry-run]
 pnpm start expire               # abgelaufene Reservierungen (read-only)
 pnpm start status [<angebotsnummer>]
@@ -78,7 +81,7 @@ pnpm start template inspect
 7. `confirm <nr>` bei Kundenzusage → `Block …` → `Vermietung …`, zweiter Termin entsprechend umbenennen, Status `bestätigt`.
 8. Abholung vor Ort: Übergabe der Technik, Zahlung von Miete + Kaution, Unterschrift unter den Mietvertrag. Danach den **Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner** legen (`Vermietungs-Anfragen/<Abholdatum>`, siehe `driveFolderPath` im State). Das Tool erzeugt oder überträgt diesen Scan nicht.
 9. Nach der Abholung bleibt der Status `bestätigt`; einen separaten Status `abgeholt` gibt es nicht.
-10. **Optional, ausschließlich auf ausdrückliche Aufforderung:** `protocol <nr>` (Übergabeprotokoll) und `invoice <nr>` (Rechnung). Nie automatisch im Standardlauf erzeugen.
+10. **Optional, ausschließlich auf ausdrückliche Aufforderung:** `protocol <nr>` (Übergabeprotokoll) und `invoice <nr> [--paid-at-pickup]` (Rechnung; Flag für „Betrag bei Abholung bezahlt“). Nie automatisch im Standardlauf erzeugen.
 11. `storno <nr>` nur bei Absage → Storno-Rechnung (0 % / 80 % / No-Show 100 %) + Entwurf.
 12. `expire` listet abgelaufene Reservierungen (read-only); `resume` zeigt fehlende Schritte, wiederholt sie aber nicht automatisch.
 
@@ -169,6 +172,7 @@ Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3For
 | `src/google/{drive-path,folder}.ts` | Pfad aus `.env`, Root-Auflösung, Datumsordner, lokale PDF-Spiegel |
 | `src/offer/{pricing,data,render}.ts` | Preisberechnung, Datenblock, HTML-Render aus einem Datensatz |
 | `src/commands/{offer,finalize}.ts` | Die zwei Hauptphasen des Workflows |
+| `src/commands/import-pdf.ts` | PDF-Import: existierende PDFs parsen, State anlegen |
 | `src/commands/{confirm,storno,invoice,protocol,expire}.ts` | Lifecycle: Zusage, Storno, Rechnung/Protokoll (optional), Ablauf |
 | `state/` | `counter.json`, `offers.json`, `prices.json` – gitignored |
 | `.secrets/` | OAuth-Client und Token – gitignored |

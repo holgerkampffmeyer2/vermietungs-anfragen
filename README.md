@@ -31,12 +31,13 @@
 
 1. **`inquiries` / `inspect`** — Sucht Gmail-Anfragen (letzte 7 Tage, Filter `--q`) und zeigt den kompletten Mailverlauf/Thread zur Prüfung.
 2. **`offer`** — Erstellt aus Anfrage + Verlauf ein Google Doc mit Datenblock im Datumsordner (Drive). Der Agent übergibt erkannte Positionen bevorzugt strukturiert per `--positions-file <pfad.json>`; fehlende Details werden interaktiv geprüft.
-3. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise).
-4. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
-5. **`confirm`** — Bei Kundenzusage Termine auf „Vermietung“ umbenennen, Status `bestätigt`.
-6. **Abholung** — Vor Ort; danach den Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner legen.
+3. **`import-pdf`** — Importiert bestehende PDF-Angebote (z. B. manuell erstellte PDFs), extrahiert Kundendaten, Positionen, Preise und Unterpositionen (Equipment) per konfigurierbarem Parser und legt einen State-Eintrag an.
+4. **Manuelle Prüfung** — Datenblock im Doc korrigieren/ergänzen (Kundendaten, Zeiten, Positionen, Preise).
+5. **`finalize`** — Liest Doc, schreibt `[ber]`-Summen zurück, rendert PDF, lädt hoch, legt 2 Kalendertermine an, erstellt Gmail-Entwurf mit PDF. Vorhandene PDF/Entwurf werden aktualisiert statt dupliziert. Teilläufe: `--pdf-only`, `--no-calendar`, `--no-draft`, `--from-state`, `--new-pdf`, `--new-draft`, `--yes`.
+6. **`confirm`** — Bei Kundenzusage Termine auf „Vermietung“ umbenennen, Status `bestätigt`.
+7. **Abholung** — Vor Ort; danach den Scan des unterzeichneten Mietvertrags manuell in denselben Drive-Ordner legen.
 
-**Optional, nur auf Aufforderung:** `protocol` (Übergabeprotokoll), `invoice` (Rechnung), `storno` (Absage). Diese Schritte laufen nie automatisch im Standard-Workflow.
+**Optional, nur auf Aufforderung:** `protocol` (Übergabeprotokoll), `invoice` (Rechnung, wahlweise mit `--paid-at-pickup` für „Betrag bei Abholung bezahlt“), `storno` (Absage). Diese Schritte laufen nie automatisch im Standard-Workflow.
 
 **Standard:** Anfrage → Angebot raus → Kunde bestätigt → Kunde holt ab → Vertragsscan im Ordner.
 
@@ -88,6 +89,10 @@ pnpm start setup
 
 # 4. Prüfung
 pnpm start doctor
+
+# 5. (Optional) PDF-Angebote importieren
+pnpm start import-pdf input/dein-angebot.pdf
+pnpm start invoice A-XXXXXXXXXX --paid-at-pickup  # Rechnung mit "Bei Abholung bezahlt"
 ```
 
 Details: [`docs/oauth-setup.md`](docs/oauth-setup.md)
