@@ -43,6 +43,31 @@
 
 **Kein Mailversand** — nur Gmail-Entwürfe (`drafts.create`/`update`). Mensch schickt ab.
 
+### Anfrage ohne Gmail (Prompt / mündlich)
+
+Kommt die Anfrage nicht aus Gmail (z. B. direkt vom Agenten-Prompt oder mündlich), gibt es `--manual`. Es wird **keine** Gmail-Suche durchgeführt; alle Angaben kommen aus CLI-Optionen (fehlende Werte werden interaktiv erfragt). Danach läuft dieselbe Pipeline wie im Gmail-Modus: Roundtrip-Guard, Datenblock, Drive-Ordner, Google Doc, State.
+
+```bash
+cat > /tmp/positionen.json <<'JSON'
+[
+  { "description": "Säulensystem 2x LD Maui 28 G3 (Paar)", "grossEuro": 120,
+    "subItems": ["2x XLR Kabel", "2x Netzkabel"] }
+]
+JSON
+
+pnpm start offer --manual \
+  --name "Fallou Dieng" --email "falloudieng992@gmail.com" \
+  --address "Abtgasse 17, 71063 Sindelfingen" \
+  --positions-file /tmp/positionen.json \
+  --pickup-date 19.12.2026 --pickup-time 11:00 \
+  --return-date 20.12.2026 --return-time 18:00 \
+  --deposit 200 --dry-run
+```
+
+Optionen: `--name`, `--email`, `--address`, `--positions-file` (Pflicht), `--pickup-date`, `--pickup-time`, `--return-date`, `--return-time` (Pflicht, Formate `TT.MM.JJJJ` / `HH:MM`), optional `--technique`, `--occasion`, `--deposit` (Default aus `DEFAULT_DEPOSIT_EUR`). Ohne `--dry-run` folgt die Bestätigungsabfrage „Vorbereitung ausführen?“; erst dann werden State, Ordner und Doc geschrieben. `finalize` läuft danach wie gewohnt.
+
+> Bei `--manual` werden `TECHNIK` und `BETREFF` wie immer aus der ersten Position abgeleitet; `--technique` bestimmt nur den Dateinamen des Google Docs.
+
 ---
 
 ## Quick Start (Demo / Mock-Mode)

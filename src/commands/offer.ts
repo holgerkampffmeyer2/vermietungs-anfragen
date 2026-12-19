@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { CliArgs } from "../cli.js";
-import { isDryRun, optionString } from "../cli.js";
+import { hasFlag, isDryRun, optionString } from "../cli.js";
 import type { AppConfig } from "../config.js";
 import type { OfferData, OfferState } from "../domain.js";
 import { createOAuthClient } from "../google/auth.js";
@@ -21,7 +21,7 @@ import { copyAssets, readTemplate, writeHtml } from "../pdf.js";
 import { ask, confirm } from "../prompt.js";
 import { markStep, nextOfferNumber, upsertOffer } from "../state.js";
 import { Step } from "../steps.js";
-import { addDays, formatGermanDate, gmailDate, germanToIso } from "../util/date.js";
+import { addDays, formatGermanDate, gmailDate, germanToIso, isValidGermanDate, isValidTime } from "../util/date.js";
 
 function buildQuery(args: CliArgs, config: AppConfig): string {
   const parts: string[] = [];
@@ -47,7 +47,137 @@ function fileName(value: string): string {
   return value.replace(/[^a-zA-Z0-9äöüÄÖÜß.-]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+interface PositionSuggestion {
+  description: string;
+  grossCents: number;
+  subItems?: string[];
+}
+
+function readFilePositions(args: CliArgs): PositionSuggestion[] | undefined {
+  const positionsFile = optionString(args, "positions-file");
+  if (!positionsFile) {
+    return undefined;
+  }
+  return (JSON.parse(readFileSync(positionsFile, "utf8")) as Array<{
+    description: string;
+    grossCents?: number;
+    grossEuro?: number;
+    subItems?: string[] | string;
+  }>)
+    .map((p) => ({
+      description: String(p.description ?? "").trim(),
+      grossCents: typeof p.grossCents === "number"
+        ? p.grossCents
+        : typeof p.grossEuro === "number"
+          ? Math.round(p.grossEuro * 100)
+          : 0,
+      subItems: Array.isArray(p.subItems)
+        ? p.subItems
+        : typeof p.subItems === "string"
+          ? p.subItems.split(";").map((item) => item.trim()).filter(Boolean)
+          : undefined
+    }))
+    .filter((p) => p.description.length > 0);
+}
+
+async function collectPositions(
+  args: CliArgs,
+  config: AppConfig,
+  suggestions: PositionSuggestion[],
+  conversationSubItems: string[] = []
+): Promise<OfferData["positionen"]> {
+  const catalog = loadCatalog(config.paths.catalog);
+  const positionen: OfferData["positionen"] = [];
+  const collectPosition = async (index: number, suggestion: PositionSuggestion): Promise<void> => {
+    const desc = await ask(`Position ${index + 1} Beschreibung (leer = überspringen)`, suggestion.description);
+    if (!desc.trim()) {
+      console.log(`  Position ${index + 1} übersprungen.`);
+      return;
+    }
+    const product = findProduct(catalog, desc);
+    const suggestionCents = suggestion.grossCents > 0 ? suggestion.grossCents : product ? Math.round(product.priceValue * 100) : 0;
+    const grossSuggestion = suggestionCents > 0 ? centsToEuros(suggestionCents) : "";
+    const grossText = await ask(`Position ${index + 1} brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
+    const grossCentsResult = eurosToCents(grossText);
+    if (!grossCentsResult.ok || grossCentsResult.value <= 0) {
+      throw new Error(`Ungültiger Mietpreis für Position ${index + 1}: ${grossText}`);
+    }
+    const grossCents = grossCentsResult.value;
+    const explicitSuggestion = (suggestion.subItems ?? []).join("; ");
+    const conversationSuggestion = index === 0 && positionen.length === 0 ? conversationSubItems.join("; ") : "";
+    const productFeatures = product?.features?.filter((item) => item.trim().length > 0) ?? [];
+    const isPackage = product?.category === "Paket" || /paket/i.test(product?.title ?? "") || /paket/i.test(desc);
+    const subItemsSuggestion = explicitSuggestion || conversationSuggestion || (isPackage && productFeatures.length > 0 ? productFeatures.join("; ") : "");
+    const subItemsText = await ask(
+      `Position ${index + 1} Unterpositionen (mit ; getrennt${isPackage ? ", Paket-Inhalt" : ""})`,
+      subItemsSuggestion
+    );
+    const subItems = subItemsText.split(";").map((item) => item.trim()).filter(Boolean);
+    positionen.push({
+      description: `Mietgebühr ${desc}`,
+      quantity: 1,
+      unit: "pauschal",
+      vatBasisPoints: config.vatBasisPoints,
+      netCents: netFromGross(grossCents, config.vatBasisPoints),
+      grossCents,
+      priceInput: "gross" as const,
+      subItems: subItems.length > 0 ? subItems : undefined
+    });
+  };
+
+  for (let index = 0; index < suggestions.length; index += 1) {
+    await collectPosition(index, suggestions[index] as PositionSuggestion);
+  }
+  while (await confirm(positionen.length === 0 ? "Position hinzufügen? (mindestens 1 nötig)" : "Weitere Position hinzufügen?")) {
+    await collectPosition(positionen.length, { description: "", grossCents: 0 });
+  }
+  if (positionen.length === 0) {
+    throw new Error("Keine Positionen erfasst. Angebot abgebrochen.");
+  }
+  return positionen;
+}
+
+async function writeOfferPreparation(
+  auth: ReturnType<typeof createOAuthClient>,
+  config: AppConfig,
+  offer: OfferState,
+  data: OfferData,
+  technique: string
+): Promise<void> {
+  await upsertOffer(config.paths.state, offer);
+  markStep(offer, Step.STATE);
+
+  const drive = driveClient(auth);
+  const folder = await ensureOfferFolder(drive, config, offer.inquiry.pickupDate);
+  offer.driveFolderId = folder.id;
+  offer.driveFolderPath = folder.path;
+  markStep(offer, Step.FOLDER);
+  await upsertOffer(config.paths.state, offer);
+
+  const html = renderOfferHtml(readTemplate(config.paths.template), data);
+  writeHtml(join(config.paths.output, `${offer.number}.html`), html);
+  copyAssets(join(config.root, "template/assets"), config.paths.output);
+
+  const docName = `Ang-${fileName(offer.inquiry.name)}-${fileName(technique)}-${offer.inquiry.pickupDate}`;
+  offer.docId = await createDocFromHtml(drive, folder.id, docName, html);
+  markStep(offer, Step.DOC);
+  await upsertOffer(config.paths.state, offer);
+
+  const docs = docsClient(auth);
+  offer.docRevisionId = await insertTextAtStart(docs, offer.docId, offer.dataBlock ?? "");
+  markStep(offer, Step.DATA_BLOCK);
+  await upsertOffer(config.paths.state, offer);
+
+  console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokaler Spiegel deaktiviert)"}`);
+  console.log(`Bereit: https://docs.google.com/document/d/${offer.docId}/edit`);
+  console.log(`Datenblock oben ergänzen/korrigieren, dann: pnpm start finalize ${offer.number}`);
+}
+
 export async function commandOffer(args: CliArgs, config: AppConfig): Promise<void> {
+  if (hasFlag(args, "manual")) {
+    await commandOfferManual(args, config);
+    return;
+  }
   const auth = createOAuthClient(config.paths.clientSecret);
   const gmail = gmailClient(auth);
   const hits = await searchInquiries(gmail, buildQuery(args, config));
@@ -108,17 +238,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
   const returnDate = await ask("Rückgabedatum", times.returnDate);
   const returnTime = await ask("Rückgabuhrzeit", times.returnTime);
 
-  const catalog = loadCatalog(config.paths.catalog);
-  const positionsFile = optionString(args, "positions-file");
-  const filePositions = positionsFile
-    ? (JSON.parse(readFileSync(positionsFile, "utf8")) as Array<{ description: string; grossCents?: number; grossEuro?: number; subItems?: string[] | string }>)
-        .map((p) => ({
-          description: String(p.description ?? "").trim(),
-          grossCents: typeof p.grossCents === "number" ? p.grossCents : typeof p.grossEuro === "number" ? Math.round(p.grossEuro * 100) : 0,
-          subItems: Array.isArray(p.subItems) ? p.subItems : typeof p.subItems === "string" ? p.subItems.split(";").map((x) => x.trim()).filter(Boolean) : undefined
-        }))
-        .filter((p) => p.description.length > 0)
-    : undefined;
+  const filePositions = readFilePositions(args);
   const parsedPositions = filePositions && filePositions.length > 0
     ? filePositions
     : parsed.positions.length > 0
@@ -134,56 +254,7 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     console.log("  Hinweis: Freitext enthält Details – bitte prüfen, ob weitere Positionen fehlen.");
   }
 
-  const positionen: OfferData["positionen"] = [];
-  const collectPosition = async (index: number, suggestion: { description: string; grossCents: number; subItems?: string[] }): Promise<boolean> => {
-    const desc = await ask(`Position ${index + 1} Beschreibung (leer = überspringen)`, suggestion.description);
-    if (!desc.trim()) {
-      console.log(`  Position ${index + 1} übersprungen.`);
-      return false;
-    }
-    const product = findProduct(catalog, desc);
-    const suggestionCents = suggestion.grossCents > 0 ? suggestion.grossCents : product ? Math.round(product.priceValue * 100) : 0;
-    const grossSuggestion = suggestionCents > 0 ? centsToEuros(suggestionCents) : "";
-    const grossText = await ask(`Position ${index + 1} brutto${grossSuggestion ? ` (Vorschlag ${grossSuggestion})` : ""}`, grossSuggestion);
-    const grossCentsResult = eurosToCents(grossText);
-    if (!grossCentsResult.ok || grossCentsResult.value <= 0) {
-      throw new Error(`Ungültiger Mietpreis für Position ${index + 1}: ${grossText}`);
-    }
-    const grossCents = grossCentsResult.value;
-    const explicitSuggestion = (suggestion.subItems ?? []).join("; ");
-    const conversationSuggestion = index === 0 && positionen.length === 0 ? conversation.subItems.join("; ") : "";
-    const productFeatures = product?.features?.filter((item) => item.trim().length > 0) ?? [];
-    const isPackage = product?.category === "Paket" || /paket/i.test(product?.title ?? "") || /paket/i.test(desc);
-    const subItemsSuggestion = explicitSuggestion || conversationSuggestion || (isPackage && productFeatures.length > 0 ? productFeatures.join("; ") : "");
-    const subItemsText = await ask(
-      `Position ${index + 1} Unterpositionen (mit ; getrennt${isPackage ? ", Paket-Inhalt" : ""})`,
-      subItemsSuggestion
-    );
-    const subItems = subItemsText.split(";").map((item) => item.trim()).filter(Boolean);
-    positionen.push({
-      description: `Mietgebühr ${desc}`,
-      quantity: 1,
-      unit: "pauschal",
-      vatBasisPoints: config.vatBasisPoints,
-      netCents: netFromGross(grossCents, config.vatBasisPoints),
-      grossCents,
-      priceInput: "gross" as const,
-      subItems: subItems.length > 0 ? subItems : undefined
-    });
-    return true;
-  };
-
-  for (let index = 0; index < parsedPositions.length; index += 1) {
-    await collectPosition(index, parsedPositions[index] as { description: string; grossCents: number; subItems?: string[] });
-  }
-
-  while (await confirm(positionen.length === 0 ? "Position hinzufügen? (mindestens 1 nötig)" : "Weitere Position hinzufügen?")) {
-    await collectPosition(positionen.length, { description: "", grossCents: 0 });
-  }
-
-  if (positionen.length === 0) {
-    throw new Error("Keine Positionen erfasst. Angebot abgebrochen.");
-  }
+  const positionen = await collectPositions(args, config, parsedPositions, conversation.subItems);
 
   const number = await nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));
   const data: OfferData = {
@@ -264,31 +335,148 @@ export async function commandOffer(args: CliArgs, config: AppConfig): Promise<vo
     return;
   }
 
-  await upsertOffer(config.paths.state, offer);
-  markStep(offer, Step.STATE);
+  await writeOfferPreparation(auth, config, offer, data, technique);
+}
 
-  const drive = driveClient(auth);
-  const folder = await ensureOfferFolder(drive, config, pickupDate);
-  offer.driveFolderId = folder.id;
-  offer.driveFolderPath = folder.path;
-  markStep(offer, Step.FOLDER);
-  await upsertOffer(config.paths.state, offer);
+/**
+ * Manueller Modus für Anfragen ohne Gmail-Thread (z. B. mündlich oder aus einem Prompt).
+ * Es wird keine Gmail-Suche und keine Mail gelesen; alle Angaben kommen aus CLI-Optionen
+ * oder den üblichen Prompts. Danach läuft genau dieselbe Pipeline wie im Gmail-Modus.
+ */
+async function commandOfferManual(args: CliArgs, config: AppConfig): Promise<void> {
+  const optionOrAsk = async (key: string, label: string): Promise<string> => {
+    const fromOption = optionString(args, key);
+    const value = (fromOption !== undefined ? fromOption : await ask(label)).trim();
+    if (!value) {
+      throw new Error(`${label} darf nicht leer sein`);
+    }
+    return value;
+  };
 
-  const html = renderOfferHtml(readTemplate(config.paths.template), data);
-  writeHtml(join(config.paths.output, `${number}.html`), html);
-  copyAssets(join(config.root, "template/assets"), config.paths.output);
+  console.log("\nManueller Modus: keine Gmail-Suche, Angaben aus CLI/Prompt.");
+  const name = await optionOrAsk("name", "Kundenname");
+  const email = await optionOrAsk("email", "E-Mail");
+  const address = await optionOrAsk("address", "Adresse");
 
-  const docName = `Ang-${fileName(name)}-${fileName(technique)}-${pickupDate}`;
-  offer.docId = await createDocFromHtml(drive, folder.id, docName, html);
-  markStep(offer, Step.DOC);
-  await upsertOffer(config.paths.state, offer);
+  const filePositions = readFilePositions(args);
+  if (!filePositions || filePositions.length === 0) {
+    throw new Error("Manueller Modus benötigt --positions-file <datei.json> mit mindestens einer Position.");
+  }
+  console.log(`\nPositionen aus Datei (${filePositions.length}):`);
+  filePositions.forEach((position, index) => {
+    console.log(`  ${index + 1}. ${position.description} (${centsToEuros(position.grossCents)} brutto)`);
+  });
+  const positionen = await collectPositions(args, config, filePositions);
 
-  const docs = docsClient(auth);
-  offer.docRevisionId = await insertTextAtStart(docs, offer.docId, offer.dataBlock ?? "");
-  markStep(offer, Step.DATA_BLOCK);
-  await upsertOffer(config.paths.state, offer);
+  const technique = optionString(args, "technique")?.trim()
+    || positionen[0].description.replace(/^Mietgebühr\s+/i, "").trim();
+  const occasion = optionString(args, "occasion")?.trim() ?? "";
 
-  console.log(`\nOrdner: ${folder.path}${folder.localPath ? ` (lokal: ${folder.localPath})` : " (lokaler Spiegel deaktiviert)"}`);
-  console.log(`Bereit: https://docs.google.com/document/d/${offer.docId}/edit`);
-  console.log(`Datenblock oben ergänzen/korrigieren, dann: pnpm start finalize ${number}`);
+  const pickupDate = await optionOrAsk("pickup-date", "Abholdatum");
+  const pickupTime = await optionOrAsk("pickup-time", "Abholuhrzeit");
+  const returnDate = await optionOrAsk("return-date", "Rückgabedatum");
+  const returnTime = await optionOrAsk("return-time", "Rückgabuhrzeit");
+  for (const [label, value] of [["Abholdatum", pickupDate], ["Rückgabedatum", returnDate]] as const) {
+    if (!isValidGermanDate(value)) {
+      throw new Error(`${label} muss im Format TT.MM.JJJJ sein: ${value}`);
+    }
+  }
+  for (const [label, value] of [["Abholuhrzeit", pickupTime], ["Rückgabuhrzeit", returnTime]] as const) {
+    if (!isValidTime(value)) {
+      throw new Error(`${label} muss im Format HH:MM sein: ${value}`);
+    }
+  }
+
+  const depositText = optionString(args, "deposit")?.trim()
+    ?? centsToEuros(config.env.DEFAULT_DEPOSIT_EUR * 100);
+  const depositResult = eurosToCents(depositText);
+  if (!depositResult.ok || depositResult.value < 0) {
+    throw new Error(`Ungültige Kaution: ${depositText}`);
+  }
+  const depositCents = depositResult.value;
+
+  const number = await nextOfferNumber(config.paths.counter, new Date(), !isDryRun(args));
+  const data: OfferData = {
+    fields: {
+      ANGEBOTSNUMMER: number,
+      BETREFF: `Angebot für ${technique}`,
+      DATUM: formatGermanDate(new Date()),
+      KUNDE_NAME: name,
+      KUNDE_ADRESSE: address,
+      TECHNIK: technique,
+      ANLASS: occasion,
+      ABHOL_DATUM: pickupDate,
+      ABHOL_UHRZEIT: pickupTime,
+      RUECKGABE_DATUM: returnDate,
+      RUECKGABE_UHRZEIT: returnTime,
+      ABHOLORT: config.paths.defaultPickupLocation,
+      KAUTION: centsToEuros(depositCents)
+    },
+    positionen,
+    totals: totalsFor(positionen, depositCents)
+  };
+
+  const dataBlock = serializeDataBlock(data, config.schema);
+  const roundtrip = parseDataBlock(dataBlock, config.schema, config.vatBasisPoints);
+  if (!roundtrip.data || roundtrip.errors.length > 0) {
+    throw new Error(
+      "Der erzeugte Datenblock ist ungültig:\n" +
+        roundtrip.errors.map((error) => ` - ${error}`).join("\n")
+    );
+  }
+
+  const manualId = `manual-${formatGermanDate(new Date()).replaceAll(".", "")}-${number}`;
+  const offer: OfferState = {
+    number,
+    gmailId: manualId,
+    inquiry: {
+      gmailId: manualId,
+      source: "direct",
+      sender: email,
+      subject: `Manuelle Anfrage: ${technique}`,
+      receivedAt: new Date().toISOString(),
+      name,
+      email,
+      address,
+      occasion,
+      technique,
+      pickupDate,
+      pickupTime,
+      returnDate,
+      returnTime,
+      notes: "Anfrage aus Prompt/CLI ohne Gmail-Thread"
+    },
+    positions: [{
+      description: positionen[0].description,
+      quantity: 1,
+      unit: "pauschal",
+      vatRate: config.vatBasisPoints / 10_000,
+      unitPriceNet: positionen[0].netCents / 100
+    }],
+    status: "vorbereitet",
+    createdAt: new Date().toISOString(),
+    offerData: data,
+    dataBlock,
+    completedSteps: []
+  };
+
+  console.log("\nReview:", JSON.stringify({
+    number, name, email, address, technique, occasion,
+    pickupDate, pickupTime, returnDate, returnTime,
+    kaution: centsToEuros(depositCents), totals: data.totals
+  }, null, 2));
+  console.log("\nGeplante Schritte: Drive-Ordner, Google Doc mit Datenblock, State. Keine PDF, kein Entwurf, keine Termine.");
+  console.log("\nDatenblock:\n" + dataBlock);
+
+  if (isDryRun(args)) {
+    console.log("\nDry-Run: es wurde nichts geschrieben.");
+    return;
+  }
+  if (!await confirm("Vorbereitung ausführen?")) {
+    console.log("Abgebrochen.");
+    return;
+  }
+
+  const auth = createOAuthClient(config.paths.clientSecret);
+  await writeOfferPreparation(auth, config, offer, data, technique);
 }

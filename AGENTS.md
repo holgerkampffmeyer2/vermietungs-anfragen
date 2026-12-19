@@ -29,7 +29,7 @@ Interaktives CLI für Holger Kampffmeyer / Sound & Licht Stuttgart. Zweiphasig: 
 
 - Workflow produktiv nutzbar: `inquiries/inspect/import-pdf/offer/finalize/confirm/storno/invoice/protocol/expire/status/resume`.
 - Google Doc ist Master; `finalize` schreibt nur `[ber]`-Werte zurück.
-- Angebote: Multi-Positionen + Paket-Unterpositionen; Agent extrahiert Positionen bevorzugt strukturiert (`--positions-file`), Parser dient als Sicherheitsnetz.
+- Angebote: Multi-Positionen + Paket-Unterpositionen; Agent extrahiert Positionen bevorzugt strukturiert (`--positions-file`), Parser dient als Sicherheitsnetz. Anfragen ohne Gmail-Thread laufen über `offer --manual` (Prompt-Daten → gleiche Pipeline).
 - **PDF-Import:** `import-pdf` liest existierende PDFs, extrahiert Daten (Kunde, Positionen, Preise, Equipment-Unterpositionen) per konfigurierbarem Parser (Equipment-Keywords / Noise-Patterns) und legt State-Eintrag an.
 - **Rechnung:** `invoice` unterstützt `--paid-at-pickup` → Text „Der Betrag wurde bei Abholung bezahlt.“ statt Überweisungsaufforderung.
 - Tests/Checks: `pnpm test`, `pnpm test:templates`, `pnpm typecheck`, `pnpm lint`.
@@ -57,6 +57,9 @@ pnpm start inquiries [--q "Begriff"] # letzte 7 Tage, rein lesend
 pnpm start inspect <gmailId>    # Rohinhalt einer Mail
 pnpm start import-pdf <pdf-datei> [--invoice] [--dry-run]   # PDF-Angebot importieren, State anlegen, optional Rechnung
 pnpm start offer [--date ...] [--q ...] [--source ...] [--id <gmailId>] [--positions-file <pfad.json>] [--dry-run]
+pnpm start offer --manual --name "..." --email "..." --address "..." --positions-file <pfad.json>
+  --pickup-date TT.MM.JJJJ --pickup-time HH:MM --return-date TT.MM.JJJJ --return-time HH:MM
+  [--technique "..."] [--occasion "..."] [--deposit 200] [--dry-run]
 pnpm start finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft] [--from-state] [--new-pdf] [--new-draft] [--yes]
 pnpm start confirm <angebotsnummer> [--dry-run]
 pnpm start storno <angebotsnummer> [--grund ...] [--dry-run]
@@ -72,7 +75,7 @@ pnpm start template inspect
 
 1. `inquiries` (letzte 7 Tage) oder `inquiries --q …` → nummerierte Trefferliste (rein lesend). Bei Verläufen alle Mails der Konversation einbeziehen, nicht nur die Formular-Mail.
 2. `inspect <nr>` → Rohinhalt prüfen, besonders bei Kleinanzeigen und bei Antworten mit Korrekturen (Adresse, Zeiten, Umfang, Preis).
-3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte. Vorgeschlagene Werte mit den Vereinbarungen aus dem Verlauf abgleichen und bei Bedarf überschreiben.
+3. `offer … --dry-run` → Review-Screen: Kundendaten, Anmiet-/Rückgabezeit, Positionen, Preise, Nummer, geplante Schritte. Vorgeschlagene Werte mit den Vereinbarungen aus dem Verlauf abgleichen und bei Bedarf überschreiben. Ohne Gmail-Thread stattdessen `offer --manual … --dry-run` (siehe unten), ebenfalls zuerst nur anzeigen.
 4. Erst nach Bestätigung: Google Doc mit Datenblock im Datumsordner; **keine PDF, kein Termin, kein Entwurf**.
 5. Datenblock im Doc von Hand prüfen/ergänzen: Bereiche `EINGABE`, `POSITIONEN` (Netto oder Brutto) und `BERECHNET` (`[ber]`). `TECHNIK`/`BETREFF` entfallen als Eingabe und entstehen aus der ersten Position. Bei Paketen die Bestandteile als Unterpositionen in der Spalte `Unterpositionen` pflegen (`;`-getrennt); sie erscheinen im Angebot als Unterpunkte.
 6. `finalize <nr> --dry-run` → Diff und geplante Schritte prüfen; erst nach Bestätigung PDF, `[ber]`-Rückschreiben, zwei Termine, Entwurf.
@@ -90,6 +93,8 @@ pnpm start template inspect
 ## Anfragequellen und Emailverläufe
 
 Anfragen kommen selten als einzelne Formular-Mail. Häufig folgt auf die Web3Forms-Einsendung ein freier Email-Verlauf, in dem der Kunde Details korrigiert oder ergänzt (Adresse, Zeiten, Umfang, Preis). Auch reine Freitext-Mails ohne Formular sind möglich.
+
+**Anfrage nur aus Prompt/CHAT (keine Gmail-Mail):** Keine Gmail-Suche machen, sondern `offer --manual` mit den vom Nutzer genannten Werten verwenden. `--positions-file` ist Pflicht; fehlende Optionen werden interaktiv erfragt. Es wird kein Gmail-Thread gelesen und kein `gmailId` aus einer fremden Mail übernommen (`source: "direct"`, `gmailId: manual-…`). Danach identisch zum Gmail-Flow: Datenblock, Roundtrip-Guard, State, Ordner, Google Doc. `--dry-run` zuerst anzeigen und erst nach Freigabe ohne Dry-Run schreiben. `TECHNIK`/`BETREFF` werden auch hier aus der ersten Position abgeleitet; `--deposit` überschreibt den Default nur für diesen Lauf.
 
 ### Verlauf vollständig lesen
 

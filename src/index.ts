@@ -24,7 +24,11 @@ const help = `Verfügbare Befehle:
   setup [--folder-id <id>]                App-Ordner in Drive anlegen/prüfen
   inquiries [--date TT.MM.JJJJ] [--q ...] Anfragen lesend suchen
   inspect <gmailId>                       Rohinhalt einer Mail anzeigen
-  offer [--date ...] [--q ...] [--dry-run] Angebot vorbereiten (Google Doc)
+  offer [--date ...] [--q ...] [--dry-run] Angebot aus Gmail vorbereiten (Google Doc)
+  offer --manual --name "..." --email "..." --address "..." --positions-file <pfad.json>
+        --pickup-date TT.MM.JJJJ --pickup-time HH:MM --return-date TT.MM.JJJJ
+        --return-time HH:MM [--technique "..."] [--deposit 200] [--occasion "..."] [--dry-run]
+                                           Angebot ohne Gmail-Thread aus Prompt/CLI vorbereiten
   finalize <angebotsnummer> [--dry-run] [--pdf-only] [--no-calendar] [--no-draft]
            [--from-state] [--new-pdf] [--new-draft] [--yes]
                                           Doc lesen, PDF, Termine, Entwurf
