@@ -30,6 +30,7 @@ pnpm-debug.log*
 
 # Generierte Dokumente (enthalten Kundendaten)
 output/
+input/
 
 # Test-Artefakte
 test-results/
